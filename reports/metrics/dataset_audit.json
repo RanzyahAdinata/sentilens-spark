@@ -1,0 +1,39 @@
+{
+  "dataset": "Dingdong-Inc/FreshRetailNet-50K",
+  "train_rows": 4500000,
+  "eval_rows": 350000,
+  "total_rows": 4850000,
+  "n_cities": 18,
+  "n_stores": 898,
+  "n_products": 865,
+  "n_first_categories": 32,
+  "n_second_categories": 84,
+  "n_third_categories": 233,
+  "n_time_series": 50000,
+  "date_range": "2024-03-28 to 2024-07-02",
+  "stockout_day_rate_pct": 44.03,
+  "avg_stockout_hours_per_day": 3.16,
+  "avg_sale_amount": 1.0126,
+  "total_sale_volume": 4911229.31,
+  "null_counts": {
+    "city_id": 0,
+    "store_id": 0,
+    "product_id": 0,
+    "dt": 0,
+    "sale_amount": 0,
+    "stock_hour6_22_cnt": 0,
+    "discount": 0,
+    "holiday_flag": 0,
+    "activity_flag": 0,
+    "precpt": 0,
+    "avg_temperature": 0,
+    "avg_humidity": 0,
+    "avg_wind_level": 0
+  },
+  "pre_cleaning_anomalies": {
+    "discount_gt_1": 34,
+    "discount_lt_0": 0,
+    "negative_sales": 0
+  },
+  "audit_seconds": 8.61
+}

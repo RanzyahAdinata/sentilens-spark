@@ -1,0 +1,157 @@
+{
+  "ensemble_weights": {
+    "lightgbm": 0.7247,
+    "xgboost": 0.05,
+    "pytorch_deepnet": 0.2253
+  },
+  "eval_total_rows": 350000,
+  "eval_instock_rows": 206562,
+  "models": [
+    {
+      "model": "StockLens Hybrid Ensemble (LGB+XGB+DL)",
+      "training_target": "recovered_demand",
+      "runtime_sec": 156.23,
+      "latent_rmse": 0.853,
+      "latent_mae": 0.489,
+      "latent_wape_pct": 33.08,
+      "latent_r2": 0.8396,
+      "latent_bias_pct": -13.13,
+      "instock_rmse": 0.6398,
+      "instock_mae": 0.3647,
+      "instock_wape_pct": 29.48,
+      "instock_r2": 0.9093,
+      "instock_bias_pct": 0.61
+    },
+    {
+      "model": "LightGBM (Stockout-Aware)",
+      "training_target": "recovered_demand",
+      "runtime_sec": 43.78,
+      "latent_rmse": 0.892,
+      "latent_mae": 0.5025,
+      "latent_wape_pct": 33.99,
+      "latent_r2": 0.8246,
+      "latent_bias_pct": -16.33,
+      "instock_rmse": 0.6676,
+      "instock_mae": 0.3679,
+      "instock_wape_pct": 29.74,
+      "instock_r2": 0.9013,
+      "instock_bias_pct": -3.07
+    },
+    {
+      "model": "Spark MLlib GBT (Distributed)",
+      "training_target": "recovered_demand",
+      "runtime_sec": 32.01,
+      "latent_rmse": 0.8926,
+      "latent_mae": 0.5074,
+      "latent_wape_pct": 34.32,
+      "latent_r2": 0.8244,
+      "latent_bias_pct": -3.25,
+      "instock_rmse": 0.7325,
+      "instock_mae": 0.4187,
+      "instock_wape_pct": 33.85,
+      "instock_r2": 0.8811,
+      "instock_bias_pct": 11.92
+    },
+    {
+      "model": "XGBoost (Stockout-Aware)",
+      "training_target": "recovered_demand",
+      "runtime_sec": 47.54,
+      "latent_rmse": 0.9615,
+      "latent_mae": 0.5131,
+      "latent_wape_pct": 34.7,
+      "latent_r2": 0.7963,
+      "latent_bias_pct": -16.42,
+      "instock_rmse": 0.7406,
+      "instock_mae": 0.3784,
+      "instock_wape_pct": 30.59,
+      "instock_r2": 0.8785,
+      "instock_bias_pct": -3.1
+    },
+    {
+      "model": "PyTorch DeepNet (Entity-Emb ResNet)",
+      "training_target": "recovered_demand",
+      "runtime_sec": 64.91,
+      "latent_rmse": 0.8689,
+      "latent_mae": 0.514,
+      "latent_wape_pct": 34.76,
+      "latent_r2": 0.8336,
+      "latent_bias_pct": -2.11,
+      "instock_rmse": 0.7313,
+      "instock_mae": 0.4266,
+      "instock_wape_pct": 34.49,
+      "instock_r2": 0.8815,
+      "instock_bias_pct": 13.26
+    },
+    {
+      "model": "LightGBM (Naive Raw Sales)",
+      "training_target": "sale_amount_clean",
+      "runtime_sec": 41.11,
+      "latent_rmse": 1.0891,
+      "latent_mae": 0.5948,
+      "latent_wape_pct": 40.23,
+      "latent_r2": 0.7386,
+      "latent_bias_pct": -30.42,
+      "instock_rmse": 0.8035,
+      "instock_mae": 0.3964,
+      "instock_wape_pct": 32.04,
+      "instock_r2": 0.857,
+      "instock_bias_pct": -16.27
+    }
+  ],
+  "business_impact": [
+    {
+      "model": "StockLens Hybrid Ensemble (LGB+XGB+DL)",
+      "overstock_units": 51612.5,
+      "understock_units": 119543.2,
+      "waste_cost_million_idr": 567.74,
+      "lost_margin_million_idr": 777.03,
+      "total_mismatch_cost_million_idr": 1344.77,
+      "fill_rate_pct": 76.9
+    },
+    {
+      "model": "LightGBM (Stockout-Aware)",
+      "overstock_units": 45702.1,
+      "understock_units": 130174.4,
+      "waste_cost_million_idr": 502.72,
+      "lost_margin_million_idr": 846.13,
+      "total_mismatch_cost_million_idr": 1348.86,
+      "fill_rate_pct": 74.84
+    },
+    {
+      "model": "XGBoost (Stockout-Aware)",
+      "overstock_units": 47299.7,
+      "understock_units": 132273.8,
+      "waste_cost_million_idr": 520.3,
+      "lost_margin_million_idr": 859.78,
+      "total_mismatch_cost_million_idr": 1380.08,
+      "fill_rate_pct": 74.44
+    },
+    {
+      "model": "LightGBM (Naive Raw Sales)",
+      "overstock_units": 25372.3,
+      "understock_units": 182798.8,
+      "waste_cost_million_idr": 279.09,
+      "lost_margin_million_idr": 1188.19,
+      "total_mismatch_cost_million_idr": 1467.29,
+      "fill_rate_pct": 64.67
+    },
+    {
+      "model": "Spark MLlib GBT (Distributed)",
+      "overstock_units": 80388.9,
+      "understock_units": 97184.3,
+      "waste_cost_million_idr": 884.28,
+      "lost_margin_million_idr": 631.7,
+      "total_mismatch_cost_million_idr": 1515.98,
+      "fill_rate_pct": 81.22
+    },
+    {
+      "model": "PyTorch DeepNet (Entity-Emb ResNet)",
+      "overstock_units": 84472.6,
+      "understock_units": 95413.2,
+      "waste_cost_million_idr": 929.2,
+      "lost_margin_million_idr": 620.19,
+      "total_mismatch_cost_million_idr": 1549.38,
+      "fill_rate_pct": 81.56
+    }
+  ]
+}

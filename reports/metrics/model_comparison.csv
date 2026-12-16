@@ -1,0 +1,7 @@
+model,training_target,runtime_sec,latent_rmse,latent_mae,latent_wape_pct,latent_r2,latent_bias_pct,instock_rmse,instock_mae,instock_wape_pct,instock_r2,instock_bias_pct
+StockLens Hybrid Ensemble (LGB+XGB+DL),recovered_demand,156.23,0.853,0.489,33.08,0.8396,-13.13,0.6398,0.3647,29.48,0.9093,0.61
+LightGBM (Stockout-Aware),recovered_demand,43.78,0.892,0.5025,33.99,0.8246,-16.33,0.6676,0.3679,29.74,0.9013,-3.07
+Spark MLlib GBT (Distributed),recovered_demand,32.01,0.8926,0.5074,34.32,0.8244,-3.25,0.7325,0.4187,33.85,0.8811,11.92
+XGBoost (Stockout-Aware),recovered_demand,47.54,0.9615,0.5131,34.7,0.7963,-16.42,0.7406,0.3784,30.59,0.8785,-3.1
+PyTorch DeepNet (Entity-Emb ResNet),recovered_demand,64.91,0.8689,0.514,34.76,0.8336,-2.11,0.7313,0.4266,34.49,0.8815,13.26
+LightGBM (Naive Raw Sales),sale_amount_clean,41.11,1.0891,0.5948,40.23,0.7386,-30.42,0.8035,0.3964,32.04,0.857,-16.27

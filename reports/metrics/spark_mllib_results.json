@@ -1,0 +1,29 @@
+{
+  "model_name": "Spark MLlib GBT (Distributed)",
+  "target": "recovered_demand",
+  "train_rows": 1331293,
+  "eval_rows": 350000,
+  "runtime_seconds": 32.01,
+  "metrics_all_latent": {
+    "rmse": 0.8926,
+    "mae": 0.5074,
+    "wape_pct": 34.32,
+    "r2": 0.8244,
+    "bias_pct": -3.25
+  },
+  "metrics_uncensored_instock": {
+    "rmse": 0.7325,
+    "mae": 0.4187,
+    "wape_pct": 33.85,
+    "r2": 0.8811,
+    "bias_pct": 11.92
+  },
+  "business_impact": {
+    "overstock_units": 80388.9,
+    "understock_units": 97184.3,
+    "waste_cost_million_idr": 884.28,
+    "lost_margin_million_idr": 631.7,
+    "total_mismatch_cost_million_idr": 1515.98,
+    "fill_rate_pct": 81.22
+  }
+}

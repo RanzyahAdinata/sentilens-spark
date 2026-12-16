@@ -1,0 +1,6 @@
+stockout_bucket,n_records,avg_observed_sales,avg_recovered_demand,avg_lost_demand
+0h (In-Stock),2714556,0.9945,0.9945,0.0
+1-4h (Mild OOS),661154,1.4003,1.6153,0.215
+5-8h (Moderate OOS),748956,1.1583,1.8015,0.6431
+9-12h (Severe OOS),431323,0.8295,1.9629,1.1334
+13-16h (Critical OOS),294011,0.2057,1.1215,0.9158

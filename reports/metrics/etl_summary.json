@@ -1,0 +1,7 @@
+{
+  "train_feature_rows": 3800000,
+  "eval_feature_rows": 350000,
+  "total_features_columns": 69,
+  "winsorization_cap_p9995": 44.9,
+  "etl_runtime_seconds": 92.14
+}
