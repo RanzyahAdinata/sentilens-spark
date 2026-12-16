@@ -20,7 +20,7 @@ Bayangkan kamu mengelola ratusan cabang supermarket yang menjual **produk segar 
 
 * Kalau **pesan terlalu banyak** → barang busuk dalam 1–3 hari → **rugi uang & jadi limbah makanan (*food waste*)**.
 * Kalau **pesan terlalu sedikit** → barang habis di siang hari → **pembeli kecewa & pindah ke toko sebelah (*lost sales*)**.
-* **Masalah Tersembunyi (Jebakan Struk Kasir):** Pada data asli yang kami teliti, **44% hari penjualan mengalami kehabisan stok (*stockout*)** rata-rata **3,18 jam per hari**. Misal bayam habis jam 1 siang, padahal banyak ibu rumah tangga belanja jam 5 sore. Sistem prediksi lama yang hanya melihat struk kasir akan **salah mengira bayam tidak laku**, lalu besok memesan lebih sedikit lagi!
+* **Masalah Tersembunyi (Jebakan Struk Kasir):** Pada data asli yang saya teliti, **44% hari penjualan mengalami kehabisan stok (*stockout*)** rata-rata **3,18 jam per hari**. Misal bayam habis jam 1 siang, padahal banyak ibu rumah tangga belanja jam 5 sore. Sistem prediksi lama yang hanya melihat struk kasir akan **salah mengira bayam tidak laku**, lalu besok memesan lebih sedikit lagi!
 
 **StockLens-Spark** hadir untuk memecahkan masalah itu:
 1. Membaca **4,85 juta data transaksi asli** dari **898 toko di 18 kota** menggunakan **Apache Spark** (mesin pengolah Big Data).
@@ -44,7 +44,7 @@ flowchart LR
 
 ## 📊 Dataset Big Data yang Digunakan (`FreshRetailNet-50K`)
 
-Kami menggunakan dataset transaksi dunia nyata [`Dingdong-Inc/FreshRetailNet-50K`](https://huggingface.co/datasets/Dingdong-Inc/FreshRetailNet-50K) dalam format **Apache Parquet** (format penyimpanan standar industri Big Data yang jauh lebih cepat dan hemat memori dibanding CSV biasa).
+Saya menggunakan dataset transaksi dunia nyata [`Dingdong-Inc/FreshRetailNet-50K`](https://huggingface.co/datasets/Dingdong-Inc/FreshRetailNet-50K) dalam format **Apache Parquet** (format penyimpanan standar industri Big Data yang jauh lebih cepat dan hemat memori dibanding CSV biasa).
 
 | Informasi Data | Detail | Artinya bagi Bisnis |
 | :--- | :--- | :--- |
@@ -58,7 +58,7 @@ Kami menggunakan dataset transaksi dunia nyata [`Dingdong-Inc/FreshRetailNet-50K
 
 ## 🧠 Mengapa Memilih Algoritma Ini? (Teknis Dijelaskan Secara Sederhana)
 
-Agar tidak asal memilih satu algoritma, kami membandingkan **6 pendekatan berbeda** pada **350.000 data masa depan (7 hari uji)** yang sama persis:
+Agar tidak asal memilih satu algoritma, saya membandingkan **6 pendekatan berbeda** pada **350.000 data masa depan (7 hari uji)** yang sama persis:
 
 | Algoritma AI | Penjelasan Sederhana Cara Kerjanya | Alasan Dipilih dalam Proyek Ini |
 | :--- | :--- | :--- |

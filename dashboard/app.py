@@ -478,7 +478,7 @@ def render_page_problem_diagnosis(data: dict) -> None:
 def render_page_ai_proof(data: dict) -> None:
     st.title("🤖 Pembuktian Akurasi AI: Kenapa StockLens Lebih Baik dari Cara Lama?")
     st.markdown(
-        "Kami menguji **6 pendekatan AI berbeda** pada **350.000 data masa depan (7 hari berikutnya)** yang belum pernah dilihat model saat belajar."
+        "Saya menguji **6 pendekatan AI berbeda** pada **350.000 data masa depan (7 hari berikutnya)** yang belum pernah dilihat model saat belajar."
     )
 
     comp = data["model_comp"].copy().sort_values("latent_wape_pct")
