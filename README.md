@@ -25,13 +25,6 @@
 > **Tugas Besar Mata Kuliah:** Artificial Intelligence dan Big Data  
 > **Studi Kasus 1:** Analisis Sentimen Pelanggan (*Platform E-Commerce Indonesia: Shopee, Tokopedia, Lazada, Blibli*)
 
-### ⚡ Ringkasan Cepat (30 Detik)
-
-| 📦 Skala Data Asli (2026) | ⚡ Kecepatan Big Data | 🤖 Akurasi Model AI | 👥 Pola Perilaku Pelanggan |
-| :---: | :---: | :---: | :---: |
-| **160.607 Ulasan** | **12,57 Detik** | **87,55% Akurasi** | **4 Persona + 6 Aspek** |
-| 4 e-commerce Indonesia<br>*(update s/d 20 Des 2026)* | Olah teks & normalisasi slang<br>di **Apache Spark (PySpark)** | **SentiLens Hybrid Ensemble**<br>*(Recall keluhan 89,69%)* | Segmentasi **K-Means AI**<br>per platform e-commerce |
-
 ---
 
 ## 🎯 1. Tentang Proyek
