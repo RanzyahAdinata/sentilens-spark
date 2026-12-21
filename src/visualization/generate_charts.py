@@ -315,8 +315,42 @@ def plot_08_supermarket_business_impact() -> None:
     save_fig(fig, "08_supermarket_business_impact.png")
 
 
+def plot_09_specific_product_forecasts() -> None:
+    df = pd.read_csv(METRICS_DIR / "eval_product_daily_forecasts.csv", parse_dates=["dt"])
+    # Pick top 4 products from 4 distinct categories for diverse retail showcase
+    top4 = (
+        df.groupby(["product_id", "first_category_id"], as_index=False)["recovered_demand"]
+        .sum()
+        .sort_values("recovered_demand", ascending=False)
+        .drop_duplicates("first_category_id")
+        .head(4)
+    )
+
+    fig, axes = plt.subplots(2, 2, figsize=(14, 7.8), sharex=True)
+    for ax, (_, row) in zip(axes.flat, top4.iterrows()):
+        pid = int(row["product_id"])
+        cid = int(row["first_category_id"])
+        sub = df[df["product_id"] == pid].sort_values("dt")
+        n_st = int(sub["n_stores"].max())
+        wape_hyb = np.sum(np.abs(sub["pred_hybrid"] - sub["recovered_demand"])) / (np.sum(sub["recovered_demand"]) + 1e-9) * 100
+        wape_nai = np.sum(np.abs(sub["pred_naive"] - sub["recovered_demand"])) / (np.sum(sub["recovered_demand"]) + 1e-9) * 100
+
+        ax.plot(sub["dt"], sub["recovered_demand"], marker="o", lw=2.3, color="#1C2833", label="Actual Recovered Demand")
+        ax.plot(sub["dt"], sub["pred_hybrid"], marker="s", lw=2.1, color=PALETTE["teal"], label=f"StockLens AI (WAPE {wape_hyb:.1f}%)")
+        ax.plot(sub["dt"], sub["pred_naive"], marker="^", lw=1.7, linestyle="--", color=PALETTE["red"], label=f"Naive Baseline (WAPE {wape_nai:.1f}%)")
+        ax.plot(sub["dt"], sub["observed_sales"], lw=1.4, linestyle=":", color=PALETTE["slate"], label="Observed Sales (Censored)")
+        ax.set_title(f"Product #{pid} (Category {cid} · {n_st} Stores) — 7-Day Forecast")
+        ax.set_ylabel("Daily Demand (Units)")
+        ax.tick_params(axis="x", rotation=25)
+        ax.legend(fontsize=8.2, loc="best")
+
+    fig.suptitle("7-Day Future Demand Forecast for Specific Fresh Products (SKU-Level)", fontsize=14, fontweight="bold", y=1.01)
+    fig.tight_layout()
+    save_fig(fig, "09_specific_product_forecasts.png")
+
+
 def generate_all_charts() -> None:
-    print("[VIZ] Generating 8 publication-quality charts...")
+    print("[VIZ] Generating 9 publication-quality charts...")
     plot_01_daily_demand_vs_stockout()
     plot_02_intraday_hourly_profile()
     plot_03_multi_city_demand_stockout()
@@ -325,7 +359,8 @@ def generate_all_charts() -> None:
     plot_06_feature_importance_and_dl_curve()
     plot_07_eval_forecast_vs_actual_cities()
     plot_08_supermarket_business_impact()
-    print(f"[VIZ] All 8 figures saved to {FIGURES_DIR}")
+    plot_09_specific_product_forecasts()
+    print(f"[VIZ] All 9 figures saved to {FIGURES_DIR}")
 
 
 if __name__ == "__main__":

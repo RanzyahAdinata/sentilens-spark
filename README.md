@@ -122,13 +122,16 @@ Asumsi wajar produk segar supermarket: untung bersih **Rp 6.500/unit** jika terj
   <img src="reports/figures/01_daily_demand_vs_stockout.png" alt="Permintaan Asli vs Penjualan Tercatat" width="90%">
 </p>
 <p align="center">
+  <img src="reports/figures/09_specific_product_forecasts.png" alt="Prediksi 7 Hari untuk 4 Produk Spesifik" width="90%">
+</p>
+<p align="center">
   <img src="reports/figures/05_model_comparison_benchmark.png" alt="Perbandingan 6 Model AI" width="90%">
 </p>
 <p align="center">
   <img src="reports/figures/08_supermarket_business_impact.png" alt="Dampak Finansial Supermarket" width="90%">
 </p>
 
-Seluruh **8 grafik beresolusi tinggi (200 DPI)** tersimpan di [`reports/figures/`](reports/figures/).
+Seluruh **9 grafik beresolusi tinggi (200 DPI)** tersimpan di [`reports/figures/`](reports/figures/).
 
 ---
 

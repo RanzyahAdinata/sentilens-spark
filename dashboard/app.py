@@ -105,6 +105,8 @@ def load_dashboard_data() -> dict:
 
     sku_rec_path = METRICS_DIR / "store_sku_recommendations.csv"
     sku_rec = pd.read_csv(sku_rec_path) if sku_rec_path.exists() else pd.DataFrame()
+    prod_fc_path = METRICS_DIR / "eval_product_daily_forecasts.csv"
+    prod_fc = pd.read_csv(prod_fc_path, parse_dates=["dt"]) if prod_fc_path.exists() else pd.DataFrame()
 
     return {
         "audit": audit,
@@ -121,6 +123,7 @@ def load_dashboard_data() -> dict:
         "dl_hist": pd.read_csv(METRICS_DIR / "pytorch_training_history.csv"),
         "city_fc": pd.read_csv(METRICS_DIR / "eval_city_daily_forecasts.csv", parse_dates=["dt"]),
         "sku_rec": sku_rec,
+        "prod_fc": prod_fc,
     }
 
 
@@ -220,14 +223,91 @@ def render_page_overview(data: dict) -> None:
 
 
 def render_page_restock_simulator(data: dict) -> None:
-    st.title("🛒 Rekomendasi Stok Besok (Simulasi Keputusan Toko Nyata)")
+    st.title("🛒 Prediksi Produk Spesifik & Rekomendasi Stok Besok")
     st.markdown(
         "Halaman ini menunjukkan **kegunaan nyata program bagi manajer supermarket**: "
-        "membantu memutuskan berapa unit produk segar yang harus dipesan untuk besok."
+        "memperkirakan permintaan **produk tertentu di masa depan (7 hari ke depan)** sekaligus membantu memutuskan berapa unit yang harus dipesan."
     )
 
-    # ---------------- BAGIAN A: SIMULATOR WHAT-IF ----------------
-    st.subheader("🎛️ Bagian 1: Simulator Interaktif 'Besok Harus Pesan Stok Berapa?'")
+    # ---------------- BAGIAN 1: PREDIKSI PRODUK SPESIFIK (7 HARI KE DEPAN) ----------------
+    prod_fc = data["prod_fc"]
+    if not prod_fc.empty:
+        st.subheader("📦 Bagian 1: Prediksi Permintaan Produk Spesifik (7 Hari ke Depan)")
+        st.caption(
+            "Pilih salah satu dari 50 produk segar terlaris di bawah ini untuk melihat perkiraan permintaannya selama 7 hari ke depan "
+            "dibandingkan cara lama dan data penjualan aktual."
+        )
+
+        prod_meta = (
+            prod_fc.groupby(["product_id", "first_category_id"], as_index=False)
+            .agg(total_demand=("recovered_demand", "sum"), n_stores=("n_stores", "max"))
+            .sort_values("total_demand", ascending=False)
+        )
+        prod_options = prod_meta["product_id"].tolist()
+        label_map = {
+            int(r["product_id"]): f"Produk #{int(r['product_id'])} (Kategori {int(r['first_category_id'])} · {int(r['n_stores'])} cabang)"
+            for _, r in prod_meta.iterrows()
+        }
+
+        sel_pid = st.selectbox("Pilih Produk Tertentu:", prod_options, format_func=lambda x: label_map[int(x)])
+        sub_p = prod_fc[prod_fc["product_id"] == sel_pid].sort_values("dt")
+
+        tot_rec = float(sub_p["recovered_demand"].sum())
+        tot_hyb = float(sub_p["pred_hybrid"].sum())
+        tot_nai = float(sub_p["pred_naive"].sum())
+        wape_p_hyb = float(np.sum(np.abs(sub_p["pred_hybrid"] - sub_p["recovered_demand"])) / (tot_rec + 1e-9) * 100.0)
+        wape_p_nai = float(np.sum(np.abs(sub_p["pred_naive"] - sub_p["recovered_demand"])) / (tot_rec + 1e-9) * 100.0)
+
+        p1, p2, p3, p4 = st.columns(4)
+        p1.metric("Total Permintaan Asli (7 Hari)", f"{tot_rec:,.0f} unit", f"Di {int(sub_p['n_stores'].max())} cabang")
+        p2.metric("Rekomendasi Stok AI StockLens", f"{tot_hyb:,.0f} unit", f"{tot_hyb - tot_nai:+,.0f} unit vs cara lama")
+        p3.metric("Error Prediksi AI (Produk Ini)", f"{wape_p_hyb:.1f}%", f"{wape_p_hyb - wape_p_nai:+.1f}% vs cara lama", delta_color="inverse")
+        p4.metric("Rata-rata Rak Kosong", f"{sub_p['avg_stockout_hrs'].mean():.1f} jam/hari", "Selama periode 7 hari")
+
+        fig_p = go.Figure()
+        fig_p.add_trace(go.Scatter(x=sub_p["dt"], y=sub_p["recovered_demand"], mode="lines+markers", name="Permintaan Asli (Target)", line=dict(color="#1C2833", width=3)))
+        fig_p.add_trace(go.Scatter(x=sub_p["dt"], y=sub_p["pred_hybrid"], mode="lines+markers", name="Prediksi AI StockLens (Disarankan)", line=dict(color="#16A085", width=2.6)))
+        fig_p.add_trace(go.Scatter(x=sub_p["dt"], y=sub_p["pred_naive"], mode="lines+markers", name="Prediksi Cara Lama (Sering Kurang)", line=dict(color="#C0392B", width=2, dash="dash")))
+        fig_p.add_trace(go.Scatter(x=sub_p["dt"], y=sub_p["observed_sales"], mode="lines", name="Terjual Tercatat di Kasir", line=dict(color="#7F8C8D", width=1.5, dash="dot")))
+        fig_p.update_layout(
+            height=390,
+            yaxis_title="Permintaan Harian (Unit)",
+            hovermode="x unified",
+            legend=dict(orientation="h", y=1.13),
+        )
+        st.plotly_chart(fig_p, use_container_width=True)
+
+        with st.expander(f"📋 Lihat Rincian Angka Harian 7 Hari untuk Produk #{int(sel_pid)}"):
+            tbl_p = sub_p[["dt", "observed_sales", "recovered_demand", "pred_naive", "pred_hybrid", "avg_stockout_hrs", "promo_rate_pct"]].copy()
+            tbl_p["dt"] = tbl_p["dt"].dt.strftime("%Y-%m-%d")
+            st.dataframe(
+                tbl_p.rename(columns={
+                    "dt": "Tanggal Masa Depan",
+                    "observed_sales": "Terjual Kasir",
+                    "recovered_demand": "Permintaan Asli",
+                    "pred_naive": "Cara Lama (Unit)",
+                    "pred_hybrid": "Rekomendasi AI (Unit)",
+                    "avg_stockout_hrs": "Rata2 Jam Kosong",
+                    "promo_rate_pct": "Toko Promo (%)",
+                }),
+                use_container_width=True,
+                hide_index=True,
+            )
+
+        st.markdown(
+            f"""
+            <div class="conclusion-box">
+            <b>💡 Kesimpulan untuk Produk #{int(sel_pid)}:</b>
+            Selama 7 hari ke depan, AI StockLens merekomendasikan total pesanan <b>{tot_hyb:,.0f} unit</b>
+            (kesalahan prediksi hanya <b>{wape_p_hyb:.1f}%</b>, jauh lebih akurat dibanding cara lama <b>{wape_p_nai:.1f}%</b>).
+            </div>
+            """,
+            unsafe_allow_html=True,
+        )
+        st.markdown("---")
+
+    # ---------------- BAGIAN 2: SIMULATOR WHAT-IF ----------------
+    st.subheader("🎛️ Bagian 2: Simulator Interaktif 'Besok Harus Pesan Stok Berapa?'")
     st.caption(
         "Coba ubah kondisi toko di bawah ini (cuaca, promo, riwayat rak kosong) untuk melihat "
         "bagaimana AI StockLens menyesuaikan rekomendasi pesanan dibanding cara lama."
@@ -295,9 +375,9 @@ def render_page_restock_simulator(data: dict) -> None:
         unsafe_allow_html=True,
     )
 
-    # ---------------- BAGIAN B: TABEL REKOMENDASI DATA ASLI ----------------
+    # ---------------- BAGIAN 3: TABEL REKOMENDASI DATA ASLI ----------------
     st.markdown("---")
-    st.subheader("📋 Bagian 2: Daftar Rekomendasi Restock dari Data Nyata (Evaluasi 7 Hari)")
+    st.subheader("📋 Bagian 3: Daftar Rekomendasi Restock per Cabang & Produk (Data Nyata)")
     sku_rec = data["sku_rec"]
     if sku_rec.empty:
         st.info("Data rekomendasi tingkat toko belum tersedia.")
