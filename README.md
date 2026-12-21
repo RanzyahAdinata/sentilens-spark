@@ -29,7 +29,7 @@
 
 ## 🎯 1. Masalah Apa yang Diselesaikan Program Ini?
 
-* **Masalah di Dunia Nyata:** Setiap hari, **Shopee, Tokopedia, Lazada, dan Blibli** menerima puluhan ribu ulasan dari pembeli Indonesia. Ulasan itu ditulis pakai bahasa sehari-hari yang penuh singkatan dan bahasa gaul—seperti *"apk lemot bgt"*, *"kurir lama nyasar"*, atau *"barang ori mantul"*. Mustahil tim perusahaan membaca semuanya satu per satu secara manual.
+* **Masalah di Dunia Nyata:** Setiap hari **Shopee, Tokopedia, Lazada, dan Blibli** menerima puluhan ribu ulasan dari pembeli Indonesia. Ulasan itu ditulis pakai bahasa sehari-hari yang penuh singkatan dan bahasa gaul—seperti *"apk lemot bgt"*, *"kurir lama nyasar"*, atau *"barang ori mantul"*. Mustahil tim perusahaan membaca semuanya satu per satu secara manual.
 * **Solusi yang Saya Bangun (`SentiLens-Spark`):** Saya membuat sistem berbasis **Apache Spark** (mesin pengolah data besar) dan **AI** yang mampu:
   1. **Membaca & membersihkan 160.607 ulasan asli hanya dalam 12,57 detik**, termasuk menerjemahkan bahasa gaul Indonesia (*gak → tidak, bgt → banget, apk → aplikasi*).
   2. **Menebak perasaan pelanggan otomatis** (*Positif / Netral / Negatif*) dengan tingkat ketepatan **87,55%**.
