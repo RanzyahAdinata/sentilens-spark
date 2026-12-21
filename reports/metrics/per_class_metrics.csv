@@ -1,0 +1,4 @@
+kelas,jumlah_data_uji,precision_pct,recall_pct,f1_pct
+Negatif (★1-2),7719,82.04,89.69,85.69
+Netral (★3),1301,31.33,2.0,3.76
+Positif (★4-5),14869,90.88,93.92,92.37

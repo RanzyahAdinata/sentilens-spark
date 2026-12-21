@@ -99,6 +99,7 @@ def load_dashboard_data() -> dict:
         "top_words": pd.read_csv(_analytics_path("top_words_sentiment.csv")),
         "recent_sample": pd.read_csv(_analytics_path("recent_2026_reviews_sample.csv")),
         "comp": pd.read_csv(METRICS_DIR / "model_comparison.csv"),
+        "per_class": pd.read_csv(METRICS_DIR / "per_class_metrics.csv") if (METRICS_DIR / "per_class_metrics.csv").exists() else pd.DataFrame(),
         "phrases": pd.read_csv(METRICS_DIR / "top_predictive_phrases.csv"),
     }
 
@@ -380,8 +381,16 @@ def render_page_4_ai_proof(data: dict) -> None:
     with p2:
         st.plotly_chart(px.bar(ph[ph["sentiment"] == "Negatif"].head(10).iloc[::-1], x="weight", y="phrase", orientation="h", title="10 Frasa Penentu NEGATIF", color_discrete_sequence=["#C0392B"], height=350), use_container_width=True)
 
-    with st.expander("📚 Lihat Tabel Lengkap Metrik 7 Model AI (Untuk Laporan / Dosen)"):
+    with st.expander("📚 Lihat Tabel Lengkap Metrik 7 Model AI & Evaluasi Per Kelas (Untuk Laporan / Dosen)"):
+        st.markdown("**Perbandingan 7 Model AI:**")
         st.dataframe(comp, use_container_width=True, hide_index=True)
+        if not data["per_class"].empty:
+            st.markdown("**Evaluasi Per Kelas Sentimen (SentiLens Hybrid Ensemble):**")
+            st.dataframe(data["per_class"], use_container_width=True, hide_index=True)
+            st.caption(
+                "Catatan Kritis Saya: Model sangat tajam pada kelas Positif (F1 92,4%) dan Negatif (Recall 89,7% — sangat baik menangkap komplain). "
+                "Kelas Netral (★3) paling menantang karena hanya 5,4% data dan sering berisi campuran pujian + keluhan."
+            )
 
 
 def render_page_5_conclusions(data: dict) -> None:
@@ -406,10 +415,11 @@ def render_page_5_conclusions(data: dict) -> None:
         st.markdown(
             """
             <div class="insight-box">
-            <b>3. Cara Penerapan di Dunia Nyata (Industri E-Commerce):</b><br>
-            • <b>Auto-Ticket Routing CS:</b> Ulasan negatif yang menyebut <i>refund / penipuan / kurir</i> otomatis diteruskan ke tim CS prioritas tinggi dalam hitungan detik.<br>
-            • <b>Early Warning Bug Aplikasi:</b> Jika ulasan negatif aspek <i>Aplikasi & Teknis</i> melonjak setelah rilis versi baru, tim developer langsung mendapat peringatan dini.<br>
-            • <b>Evaluasi Penjual & Ekspedisi:</b> Membantu marketplace menyaring penjual nakal dan kurir bermasalah secara otomatis.
+            <b>3. Rekomendasi Aksi Spesifik Saya per Platform (Berdasarkan Data 2026):</b><br>
+            • <b>Tokopedia:</b> Perbaiki stabilitas <i>Aplikasi & Teknis</i> (72,0% negatif) dan proses <i>Pembayaran & Refund</i> (77,3% negatif).<br>
+            • <b>Shopee:</b> Evaluasi ketepatan waktu <i>Pengiriman & Kurir</i> (57,7% negatif) & transparansi <i>Refund/COD</i> (62,7% negatif).<br>
+            • <b>Lazada:</b> Prioritas perbaikan tertinggi (42,9% negatif global), fokus di <i>Refund</i> (68,7% neg) & <i>Aplikasi</i> (67,1% neg).<br>
+            • <b>Blibli:</b> Pertahankan kualitas produk (65,7% positif) sambil tingkatkan kecepatan <i>Layanan CS</i> (54,1% neg) & <i>Refund</i> (61,8% neg).
             </div>
             """,
             unsafe_allow_html=True,

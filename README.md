@@ -10,55 +10,22 @@
 
 > **Tugas Besar Mata Kuliah:** Artificial Intelligence dan Big Data  
 > **Studi Kasus 1:** Analisis Sentimen Pelanggan (*Customer Sentiment & Behavior Analytics*)  
-> **Cakupan Data:** **160.607 ulasan asli Bahasa Indonesia** dari **4 platform e-commerce terbesar Indonesia** (**Shopee, Tokopedia, Lazada, dan Blibli**), termasuk **57.748 ulasan live tahun 2026 (update sampai 20 Desember 2026)**!
+> **Skala Data:** **160.607 ulasan asli Bahasa Indonesia** dari **4 platform e-commerce terbesar Indonesia** (**Shopee, Tokopedia, Lazada, dan Blibli**), termasuk **57.748 ulasan live tahun 2026 (update sampai 20 Desember 2026)**.
 
 ---
 
-## 🎯 Program Ini Buat Apa? (Penjelasan Sederhana untuk Orang Awam)
+## 🎯 Latar Belakang & Solusi yang Saya Bangun (Bahasa Mudah)
 
-Setiap hari, platform e-commerce Indonesia seperti **Shopee, Tokopedia, Lazada, dan Blibli** menerima puluhan ribu ulasan dari pembeli dalam bahasa sehari-hari yang penuh singkatan dan bahasa gaul (*"apk lemot bgt"*, *"kurir lama nyasar"*, *"barang ori mantul"*). Mustahil membaca semuanya secara manual!
+Setiap hari, platform belanja online di Indonesia menerima puluhan ribu ulasan pelanggan dalam bahasa sehari-hari yang penuh singkatan dan bahasa gaul (*"apk lemot bgt"*, *"kurir lama nyasar"*, *"barang ori mantul"*). Membaca semuanya secara manual tidak mungkin dilakukan, padahal di dalam ulasan tersebut tersimpan **keluhan paling mendesak** yang bisa membuat pelanggan pindah ke kompetitor.
 
-**SentiLens-Spark** membantu manajemen e-commerce dan penjual online secara otomatis:
-1. **Mengumpulkan & mengolah 160.607 ulasan asli Indonesia (update Desember 2026)** secara cepat menggunakan **Apache Spark (PySpark)** — membersihkan teks, menerjemahkan bahasa gaul/slang Indonesia, dan memetakan **6 aspek keluhan nyata** (*Aplikasi & Teknis, Pengiriman & Kurir, Produk & Kemasan, Pembayaran & Refund, Harga & Promo, Layanan CS & Penjual*).
-2. **Melatih & membandingkan 7 model AI** (Apache Spark MLlib terdistribusi, TF-IDF Naive Bayes, Logistic Regression, LinearSVC, PyTorch Deep Learning, hingga **SentiLens Hybrid Ensemble** dengan akurasi **87,55%**).
-3. **Menyediakan Dashboard Interaktif + Tes AI *Real-Time*:** Siapa pun bisa langsung mengetik kalimat ulasan Bahasa Indonesia di dashboard (atau mengunggah file CSV ulasan tokonya sendiri) dan langsung melihat hasil **Sentimen (Positif/Netral/Negatif) + Aspek Keluhan + Rekomendasi Aksi Otomatis**!
-
----
-
-## 📊 Hasil Analisis Utama E-Commerce Indonesia (Update Desember 2026)
-
-### 1. Perbandingan Sentimen 4 Platform E-Commerce Terbesar Indonesia
-Dari **120.609 ulasan unik bersih** yang diproses di Apache Spark SQL:
-
-| Platform E-Commerce | Total Ulasan Bersih | Rata-rata Bintang | Positif (★ 4–5) | Netral (★ 3) | Negatif (★ 1–2) |
-| :--- | ---: | :---: | ---: | ---: | ---: |
-| **Tokopedia** | 57.679 | ★ **3.74** | **68.1%** | 5.5% | 26.4% |
-| **Blibli** | 20.432 | ★ **3.69** | **65.7%** | 4.6% | 29.8% |
-| **Shopee** | 21.231 | ★ 3.33 | 55.6% | 5.0% | 39.4% |
-| **Lazada** | 21.267 | ★ 3.16 | 50.3% | 6.8% | **42.9%** |
-
-<p align="center">
-  <img src="reports/figures/01_platform_sentiment_comparison.png" alt="Perbandingan Sentimen 4 E-Commerce Indonesia" width="90%">
-</p>
-
-### 2. Apa yang Paling Dikeluhkan & Disukai Pembeli Indonesia? (6 Aspek Perilaku)
-
-| Aspek Layanan | Total Dibahas | Jumlah Keluhan Negatif | % Negatif ↓ | % Positif ↑ | Makna Bisnis |
-| :--- | ---: | ---: | ---: | ---: | :--- |
-| **Pembayaran & Refund** | 11.409 | 7.901 | **69.3%** | 24.2% | Rasio kekecewaan **paling tinggi** (isu refund, COD, paylater) |
-| **Aplikasi & Teknis** | 20.531 | **12.642** | **61.6%** | 31.9% | Volume keluhan **terbanyak #1** (lemot, berat, bug pasca update) |
-| **Harga & Promo** | 17.442 | 7.394 | 42.4% | 51.5% | Keluhan soal biaya admin & syarat voucher gratis ongkir |
-| **Pengiriman & Kurir** | 30.882 | **12.621** | 40.9% | 52.5% | Volume keluhan **terbanyak #2** (paket telat/nyasar) |
-| **Layanan CS & Penjual** | 18.240 | 7.372 | 40.4% | 55.0% | Kecepatan respon CS & komplain penjual |
-| **Produk & Kemasan** | **43.777** | 9.255 | 21.1% | **73.9%** | Sumber **kepuasan terbesar** (barang ori, sesuai, packing rapi) |
-
-<p align="center">
-  <img src="reports/figures/02_six_aspect_complaints.png" alt="6 Aspek Keluhan Pembeli Indonesia" width="90%">
-</p>
+Melalui **SentiLens-Spark**, saya merancang solusi *end-to-end* yang langsung bisa dipakai di dunia nyata:
+1. **Pengolahan Big Data dengan Apache Spark (`PySpark`):** Saya mengolah **160.607 ulasan asli Indonesia (update 20 Desember 2026)** secara terdistribusi — membersihkan simbol/emoji, menormalkan bahasa gaul Indonesia (*ga/gak → tidak, bgt → banget, apk → aplikasi*), menghapus duplikat, lalu menandai **6 aspek perilaku pelanggan** (*Aplikasi & Teknis, Pengiriman & Kurir, Produk & Kemasan, Pembayaran & Refund, Harga & Promo, Layanan CS & Penjual*).
+2. **Pemodelan & Komparasi 7 Model AI:** Saya membandingkan model Big Data terdistribusi (**Apache Spark MLlib**), **Machine Learning NLP** (*Naive Bayes, Logistic Regression, LinearSVC*), **Deep Learning** (**PyTorch Word-Embedding Neural Net**), dan **SentiLens Hybrid Ensemble** hingga mencapai akurasi **87,55%**.
+3. **Deliver Solusi Nyata (*Dashboard Interaktif + Tes AI Real-Time*):** Saya membangun dashboard Streamlit 5 halaman agar orang awam maupun tim manajemen bisa langsung **mengetik kalimat ulasan Bahasa Indonesia** (atau mengunggah file CSV ulasan tokonya sendiri) dan seketika mendapatkan **Sentimen + Aspek Keluhan + Rekomendasi Aksi Otomatis**.
 
 ---
 
-## 🏗️ Arsitektur Sistem Big Data + AI
+## 🏗️ Arsitektur Sistem
 
 ```mermaid
 flowchart LR
@@ -74,17 +41,63 @@ flowchart LR
 
 ---
 
-## 🧠 Mengapa Saya Memilih 7 Model AI Ini? (Penjelasan Teknis Sederhana)
+## 📊 Hasil Analisis Utama E-Commerce Indonesia (Update Desember 2026)
 
-| Model AI | Cara Kerja Singkat | Akurasi Uji ↓ | Weighted-F1 | Macro-F1 | Waktu Latih |
+### 1. Perbandingan Sentimen 4 Platform E-Commerce Indonesia
+Dari **120.609 ulasan unik bersih** hasil pemrosesan Apache Spark SQL:
+
+| Platform E-Commerce | Ulasan Bersih | Rata-rata Bintang | Positif (★ 4–5) | Netral (★ 3) | Negatif (★ 1–2) |
+| :--- | ---: | :---: | ---: | ---: | ---: |
+| **Tokopedia** | 57.679 | ★ **3.74** | **68.1%** | 5.5% | 26.4% |
+| **Blibli** | 20.432 | ★ **3.69** | **65.7%** | 4.6% | 29.8% |
+| **Shopee** | 21.231 | ★ 3.33 | 55.6% | 5.0% | 39.4% |
+| **Lazada** | 21.267 | ★ 3.16 | 50.3% | 6.8% | **42.9%** |
+
+<p align="center">
+  <img src="reports/figures/01_platform_sentiment_comparison.png" alt="Perbandingan Sentimen 4 E-Commerce Indonesia" width="90%">
+</p>
+
+### 2. Peta 6 Aspek Keluhan & Kepuasan Pelanggan Indonesia
+
+| Aspek Layanan | Total Dibahas | Keluhan Negatif | % Negatif ↓ | % Positif ↑ | Interpretasi Bisnis |
+| :--- | ---: | ---: | ---: | ---: | :--- |
+| **Pembayaran & Refund** | 11.409 | 7.901 | **69.3%** | 24.2% | Rasio kekecewaan **tertinggi** (isu refund, COD, paylater) |
+| **Aplikasi & Teknis** | 20.531 | **12.642** | **61.6%** | 31.9% | Volume keluhan **terbanyak #1** (lemot, berat, error pasca-update) |
+| **Harga & Promo** | 17.442 | 7.394 | 42.4% | 51.5% | Sorotan pada biaya admin & syarat voucher gratis ongkir |
+| **Pengiriman & Kurir** | 30.882 | **12.621** | 40.9% | 52.5% | Volume keluhan **terbanyak #2** (paket terlambat/nyasar) |
+| **Layanan CS & Penjual** | 18.240 | 7.372 | 40.4% | 55.0% | Kecepatan tanggapan CS & penyelesaian komplain penjual |
+| **Produk & Kemasan** | **43.777** | 9.255 | 21.1% | **73.9%** | Sumber **kepuasan terbesar** pembeli Indonesia |
+
+<p align="center">
+  <img src="reports/figures/02_six_aspect_complaints.png" alt="6 Aspek Keluhan Pembeli Indonesia" width="90%">
+</p>
+
+---
+
+## 🧠 Evaluasi 7 Model AI & Alasan Pemilihan Algoritma
+
+Saya melatih dan menguji **7 model AI** secara adil pada **23.889 ulasan uji Bahasa Indonesia** (20% data yang tidak pernah dilihat saat training):
+
+| Model AI | Alasan Saya Memilih Algoritma Ini | Akurasi ↑ | Weighted-F1 ↑ | Macro-F1 ↑ | Waktu Latih |
 | :--- | :--- | ---: | ---: | ---: | ---: |
-| **🏆 SentiLens Hybrid Ensemble (SVM+LogReg+PyTorch)** | Menggabungkan 3 model terbaik agar keputusan lebih stabil & akurat | **87.55%** | **85.39%** | 60.61% | 10.4 dtk |
-| TF-IDF + LinearSVC (*Calibrated SVM*) | Mencari garis pemisah paling tegas di 57.587 fitur frasa Indonesia | 87.42% | 85.08% | 59.72% | 1.7 dtk |
-| TF-IDF + Logistic Regression | Model linear yang sangat cepat dan mudah ditafsirkan bobot katanya | 87.37% | **85.40%** | 61.24% | 2.2 dtk |
-| TF-IDF + Multinomial Naive Bayes | Baseline probabilistik klasik yang super cepat | 87.20% | 84.92% | 59.28% | 0.01 dtk |
-| PyTorch DeepNet (*Word-Embedding Neural Net*) | **Deep Learning** yang mempelajari makna kata Bahasa Indonesia — terbaik pada kelas Netral! | 85.43% | 85.19% | **65.11%** | 6.5 dtk |
-| Apache Spark MLlib — Logistic Regression (*Distributed*) | NLP terdistribusi langsung di dalam mesin Big Data Apache Spark | 84.46% | 82.66% | 59.59% | 4.9 dtk |
-| Apache Spark MLlib — Naive Bayes (*Distributed*) | Baseline NLP probabilistik terdistribusi di Apache Spark | 81.65% | 82.80% | 63.67% | 0.9 dtk |
+| **🏆 SentiLens Hybrid Ensemble** | Menggabungkan ketajaman 2 model linear (*SVM* 45% + *LogReg* 35%) dan fleksibilitas *Deep Learning* (*PyTorch* 20%) | **87.55%** | **85.39%** | 60.61% | 10.4 dtk |
+| TF-IDF + LinearSVC (*Calibrated SVM*) | Standar emas NLP teks berdimensi tinggi (57.587 frasa 1–2 kata) dengan pemisah margin optimal | 87.42% | 85.08% | 59.72% | 1.7 dtk |
+| TF-IDF + Logistic Regression | Cepat, probabilistik, dan bobot tiap kata/frasa mudah ditafsirkan untuk menjelaskan keputusan AI | 87.37% | **85.40%** | 61.24% | 2.2 dtk |
+| TF-IDF + Multinomial Naive Bayes | Baseline probabilistik klasik untuk mengukur seberapa besar peningkatan model yang lebih modern | 87.20% | 84.92% | 59.28% | 0.01 dtk |
+| PyTorch DeepNet (*Word-Embedding*) | **Deep Learning** yang mempelajari makna kata secara padat (*dense embedding*) + *class weighting* → terbaik di kelas Netral | 85.43% | 85.19% | **65.11%** | 6.5 dtk |
+| Apache Spark MLlib — Logistic Regression | Membuktikan klasifikasi teks bisa berjalan **terdistribusi penuh** langsung di dalam mesin Big Data Spark | 84.46% | 82.66% | 59.59% | 4.9 dtk |
+| Apache Spark MLlib — Naive Bayes | Baseline NLP probabilistik terdistribusi langsung di Spark MLlib | 81.65% | 82.80% | 63.67% | 0.9 dtk |
+
+### Analisis Per Kelas Sentimen & Evaluasi Kritis (*Error Analysis*)
+Pada model terbaik **SentiLens Hybrid Ensemble** (23.889 data uji):
+
+| Kelas Sentimen | Jumlah Data Uji | Precision (%) | Recall (%) | F1-Score (%) | Catatan Evaluasi Saya |
+| :--- | ---: | ---: | ---: | ---: | :--- |
+| **Positif (★ 4–5)** | 14.869 | **90.88%** | **93.92%** | **92.37%** | Sangat akurat menangkap pujian produk & layanan |
+| **Negatif (★ 1–2)** | 7.719 | **82.04%** | **89.69%** | **85.69%** | Sangat kuat mendeteksi komplain kritis pelanggan (Recall ~90%!) |
+| **Netral (★ 3)** | 1.301 *(5,4%)* | 31.33% | 2.00% | 3.76% | Paling menantang karena data sangat timpang (*imbalanced*) & sering berisi campuran pujian + keluhan dalam satu kalimat |
+
+> **Transparansi Ilmiah:** Untuk mengatasi ketimpangan kelas Netral, saya menerapkan *class weighting* pada **PyTorch DeepNet** sehingga *Macro-F1* meningkat ke **65,11%**. Untuk pengembangan produksi lebih lanjut, akurasi kelas Netral dapat ditingkatkan lagi menggunakan *fine-tuning* **IndoBERT** pada GPU.
 
 <p align="center">
   <img src="reports/figures/06_model_comparison_benchmark.png" alt="Perbandingan 7 Model AI" width="90%">
@@ -92,17 +105,69 @@ flowchart LR
 
 ---
 
-## ✅ Kesimpulan Analisis (Mudah Dipahami untuk Dunia Nyata)
+## ✅ Kesimpulan & Rekomendasi Aksi Nyata (Sudut Pandang Saya)
 
-1. **Akurasi Tinggi pada Bahasa Gaul Indonesia:** Melalui normalisasi slang di **Apache Spark** dan penggabungan **SVM + Logistic Regression + PyTorch Deep Learning**, **SentiLens Hybrid Ensemble** mencapai akurasi **87,55%** pada 23.889 ulasan uji Bahasa Indonesia.
-2. **Akar Masalah Terbesar E-Commerce Indonesia (2026):** Pembeli Indonesia umumnya **puas dengan produknya (73,9% positif)**, tetapi paling sering kecewa pada **Pembayaran & Refund (69,3% negatif)**, **Aplikasi Lemot/Bug (61,6% negatif)**, dan **Pengiriman/Kurir (12.621 keluhan)**.
-3. **Langsung Berguna & Siap Diterapkan:** Sistem ini bisa langsung dipakai untuk **Auto-Ticket Routing CS** (meneruskan komplain refund/penipuan ke tim prioritas dalam hitungan detik), **deteksi dini bug aplikasi pasca update**, dan **pemantauan reputasi penjual/kurir secara real-time**.
+1. **Solusi Berhasil Menjawab Masalah Dunia Nyata:** Saya berhasil membuktikan bahwa kombinasi **Apache Spark** (olah 160.607 ulasan dalam 12,57 detik) dan **SentiLens Hybrid Ensemble** (akurasi **87,55%**, Recall keluhan negatif **89,69%**) mampu mengubah ratusan ribu ulasan berbahasa gaul Indonesia menjadi keputusan operasional dalam hitungan detik.
+2. **Rekomendasi Spesifik Berdasarkan Data Nyata 2026 per Platform:**
+   * **Tokopedia:** Prioritaskan perbaikan stabilitas **Aplikasi & Teknis (72,0% negatif, 7.299 ulasan)** dan transparansi proses **Pembayaran & Refund (77,3% negatif)**.
+   * **Shopee:** Fokus utama pada ketepatan waktu **Pengiriman & Kurir (57,7% negatif, 4.331 ulasan)** serta percepatan penyelesaian **Pembayaran & Refund (62,7% negatif)**.
+   * **Lazada:** Perlu perbaikan paling mendesak karena sentimen negatif tertinggi (**42,9%**), terutama pada **Pembayaran & Refund (68,7% negatif)** dan **Aplikasi & Teknis (67,1% negatif)**.
+   * **Blibli:** Pertahankan kualitas produk yang sudah baik (65,7% positif), sambil memperbaiki **Pembayaran & Refund (61,8% negatif)** dan kecepatan **Layanan CS & Penjual (54,1% negatif)**.
+3. **Implementasi Langsung di Industri:** Sistem ini siap diterapkan untuk **Auto-Ticket Routing CS** (tiket komplain *refund/penipuan* langsung masuk antrean prioritas), **Early Warning Bug Aplikasi** pasca-rilis versi baru, serta **audit kualitas kurir & penjual secara *real-time***.
 
 ---
 
-## 🚀 Cara Menjalankan Proyek
+## 📁 Struktur Direktori Proyek & Daftar 8 Grafik
 
-### 1. Instalasi
+```text
+sentilens-spark/
+├── dashboard/
+│   └── app.py                               # Dashboard Streamlit 5 halaman + Tes AI Real-Time & Upload CSV
+├── models_artifacts/
+│   └── sentilens_live_pipeline.joblib       # Model ringan siap pakai (5,69 MB) untuk prediksi real-time
+├── notebooks/
+│   └── 01_sentilens_end_to_end_analysis.ipynb  # Notebook analisis lengkap ter-eksekusi (tabel & grafik tampil)
+├── reports/
+│   ├── figures/                             # 8 grafik publikasi (200 DPI PNG) siap masuk laporan 10–15 hal.
+│   │   ├── 01_platform_sentiment_comparison.png
+│   │   ├── 02_six_aspect_complaints.png
+│   │   ├── 03_aspect_platform_heatmap.png
+│   │   ├── 04_monthly_sentiment_trend_2026.png
+│   │   ├── 05_top_predictive_phrases.png
+│   │   ├── 06_model_comparison_benchmark.png
+│   │   ├── 07_confusion_matrix_and_dl_curve.png
+│   │   └── 08_top_words_overview.png
+│   └── metrics/                             # Audit JSON, evaluasi 7 model, metrik per kelas, & tabel Spark SQL
+├── scripts/
+│   ├── download_data.py                     # Pengambil 160k+ ulasan asli Indonesia (Play Store Live + HF)
+│   └── run_all.py                           # Orchestrator menjalankan seluruh pipeline dari awal sampai akhir
+├── src/
+│   ├── config.py                            # Konfigurasi path, kamus slang Indonesia, & 6 aspek keluhan
+│   ├── etl/
+│   │   ├── text_cleaner.py                  # Pembersih teks & detektor 6 aspek (dipakai batch & real-time)
+│   │   └── spark_pipeline.py                # Apache Spark ETL, normalisasi slang, & analitik Spark SQL
+│   ├── models/
+│   │   ├── metrics.py                       # Metrik klasifikasi (Accuracy, Weighted-F1, Macro-F1, CM)
+│   │   ├── train_spark_mllib.py             # Pelatihan NLP terdistribusi di Apache Spark MLlib
+│   │   └── train_ml_dl.py                   # TF-IDF ML, PyTorch DeepNet, Hybrid Ensemble, & Live Predictor
+│   └── visualization/
+│       └── generate_charts.py               # Generator 8 grafik publikasi Bahasa Indonesia
+├── requirements.txt
+└── README.md
+```
+
+---
+
+## 🚀 Panduan Lengkap Menjalankan Proyek
+
+### 1. Prasyarat
+* **Python 3.10–3.12** (disarankan 3.12)
+* **Java 17 (OpenJDK 17)** untuk Apache Spark 3.5:
+  * macOS: `brew install openjdk@17`
+  * Ubuntu/Debian: `sudo apt install openjdk-17-jdk`
+  * *(Catatan: `src/config.py` otomatis mendeteksi lokasi `JAVA_HOME` OpenJDK 17 di macOS.)*
+
+### 2. Instalasi Environment
 ```bash
 git clone https://github.com/RanzyahAdinata/sentilens-spark.git
 cd sentilens-spark
@@ -111,17 +176,24 @@ python3.12 -m venv .venv
 source .venv/bin/activate
 pip install -r requirements.txt
 ```
-*(Untuk Apache Spark 3.5, pastikan Java 17 terpasang — macOS: `brew install openjdk@17`.)*
 
-### 2. Langsung Jalankan Dashboard + Tes AI Real-Time *(Paling Cepat!)*
-> Model prediksi real-time (`models_artifacts/sentilens_live_pipeline.joblib`) dan hasil analitik sudah disertakan di repo, jadi dashboard & fitur ketik ulasan langsung bisa dijalankan:
+### 3. Langsung Jalankan Dashboard Interaktif + Tes AI Real-Time *(Paling Cepat)*
+> Seluruh hasil analitik Spark SQL dan model prediksi *real-time* (`sentilens_live_pipeline.joblib`) sudah saya sertakan di repo, sehingga dashboard bisa langsung dijalankan tanpa menunggu training ulang:
 ```bash
 streamlit run dashboard/app.py
 ```
 
-### 3. Menjalankan Ulang Seluruh Pipeline (Unduh Ulasan Live Terbaru + Spark + Training + Grafik)
+### 4. Menjalankan Ulang Seluruh Pipeline Big Data & AI dari Nol
 ```bash
 python scripts/run_all.py
+```
+Atau jalankan per tahap secara modular:
+```bash
+python scripts/download_data.py             # 1. Unduh 160k+ ulasan asli Indonesia (update terbaru)
+python src/etl/spark_pipeline.py            # 2. Olah Big Data & 6 aspek keluhan di Apache Spark
+python src/models/train_spark_mllib.py      # 3. Latih Spark MLlib (LogisticRegression & NaiveBayes)
+python src/models/train_ml_dl.py            # 4. Latih TF-IDF ML, PyTorch DeepNet & Hybrid Ensemble
+python src/visualization/generate_charts.py # 5. Generate 8 grafik resolusi tinggi ke reports/figures/
 ```
 
 ---
