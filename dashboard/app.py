@@ -107,6 +107,8 @@ def load_dashboard_data() -> dict:
     sku_rec = pd.read_csv(sku_rec_path) if sku_rec_path.exists() else pd.DataFrame()
     prod_fc_path = METRICS_DIR / "eval_product_daily_forecasts.csv"
     prod_fc = pd.read_csv(prod_fc_path, parse_dates=["dt"]) if prod_fc_path.exists() else pd.DataFrame()
+    prod_prof_path = METRICS_DIR / "product_profiles.csv"
+    prod_prof = pd.read_csv(prod_prof_path) if prod_prof_path.exists() else pd.DataFrame()
 
     return {
         "audit": audit,
@@ -124,6 +126,7 @@ def load_dashboard_data() -> dict:
         "city_fc": pd.read_csv(METRICS_DIR / "eval_city_daily_forecasts.csv", parse_dates=["dt"]),
         "sku_rec": sku_rec,
         "prod_fc": prod_fc,
+        "prod_prof": prod_prof,
     }
 
 
@@ -251,6 +254,24 @@ def render_page_restock_simulator(data: dict) -> None:
 
         sel_pid = st.selectbox("Pilih Produk Tertentu:", prod_options, format_func=lambda x: label_map[int(x)])
         sub_p = prod_fc[prod_fc["product_id"] == sel_pid].sort_values("dt")
+
+        # Kartu Profil Produk Spesifik (100% faktual dari data transaksi)
+        prod_prof = data.get("prod_prof", pd.DataFrame())
+        if not prod_prof.empty and (prod_prof["product_id"] == sel_pid).any():
+            pr = prod_prof[prod_prof["product_id"] == sel_pid].iloc[0]
+            st.markdown(
+                f"""
+                <div class="insight-box">
+                <b>🏷️ Profil Produk #{int(sel_pid)} — {pr['velocity_tier']}</b><br>
+                • <b>Hierarki Kategori:</b> Grup Manajemen <code>#{int(pr['management_group_id'])}</code> → Kategori Utama <code>#{int(pr['first_category_id'])}</code> → Sub-Kategori <code>#{int(pr['second_category_id'])}</code> → Detail <code>#{int(pr['third_category_id'])}</code><br>
+                • <b>Jangkauan Distribusi:</b> Dijual di <b>{int(pr['n_cities'])} kota</b> & <b>{int(pr['n_stores'])} cabang toko</b> (rata-rata <b>{pr['avg_daily_demand_per_store']:.2f} unit/toko/hari</b>)<br>
+                • <b>Kerawanan Rak Kosong:</b> {pr['stockout_risk_label']} — kosong pada <b>{pr['stockout_rate_pct']:.1f}% hari</b> (rata-rata <b>{pr['avg_stockout_hours']:.1f} jam/hari</b>)<br>
+                • <b>Perilaku Promo & Lonjakan:</b> Promo aktif <b>{pr['promo_freq_pct']:.1f}% hari</b> (rata-rata diskon <b>{pr['avg_discount_pct']:.1f}%</b>) · Lonjakan Hari Libur: <b>{pr['holiday_lift_pct']:+.1f}%</b> · Pengaruh Hujan: <b>{pr['rain_lift_pct']:+.1f}%</b><br>
+                <span style="font-size:0.86em; color:#5D6D7E;"><i>ℹ️ Catatan Privasi Data: Dataset asli FreshRetailNet-50K menganonimkan nama merek/produk menjadi kode SKU & hierarki kategori demi kerahasiaan komersial perusahaan. Seluruh profil perilaku di atas dihitung langsung dari 4,85 juta data transaksi asli.</i></span>
+                </div>
+                """,
+                unsafe_allow_html=True,
+            )
 
         tot_rec = float(sub_p["recovered_demand"].sum())
         tot_hyb = float(sub_p["pred_hybrid"].sum())
