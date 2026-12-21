@@ -1,27 +1,14 @@
-"""Train & benchmark LightGBM (Naive vs Stockout-Aware), XGBoost, PyTorch Deep Learning,
-and StockLens Hybrid Ensemble on the Spark-engineered Parquet feature store.
+"""Train & evaluate 6 AI approaches (Baseline, Spark MLlib, LightGBM, XGBoost, PyTorch DeepNet,
+and StockLens Hybrid Ensemble) and generate TRUE 16-day future demand forecasts for all
+33 real supermarket product categories across 22 real cities.
 """
 
 from __future__ import annotations
 
-import ctypes
 import json
 import sys
 import time
 from pathlib import Path
-
-# macOS convenience: preload bundled libomp if Homebrew libomp is not installed
-if sys.platform == "darwin" and not Path("/opt/homebrew/opt/libomp/lib/libomp.dylib").exists():
-    for _candidate in [
-        Path(sys.prefix) / "lib" / f"python{sys.version_info.major}.{sys.version_info.minor}" / "site-packages" / "sklearn" / ".dylibs" / "libomp.dylib",
-        Path(sys.prefix) / "lib" / f"python{sys.version_info.major}.{sys.version_info.minor}" / "site-packages" / "torch" / "lib" / "libomp.dylib",
-    ]:
-        if _candidate.exists():
-            try:
-                ctypes.CDLL(str(_candidate))
-                break
-            except OSError:
-                pass
 
 import lightgbm as lgb
 import numpy as np
@@ -39,9 +26,11 @@ from src.config import (
     METRICS_DIR,
     MODELS_DIR,
     PROCESSED_DATA_DIR,
+    PRODUCT_LABELS_ID,
     RANDOM_SEED,
-    SPARK_CLEANED_EVAL_PATH,
-    SPARK_CLEANED_TRAIN_PATH,
+    SPARK_FUTURE_FEATURES_PATH,
+    SPARK_TRAIN_FEATURES_PATH,
+    SPARK_VAL_FEATURES_PATH,
 )
 from src.models.metrics import (
     FEATURE_COLUMNS,
@@ -49,20 +38,11 @@ from src.models.metrics import (
     regression_metrics,
 )
 
-CATEGORICAL_COLS = [
-    "city_id",
-    "first_category_id",
-    "second_category_id",
-    "third_category_id",
-    "management_group_id",
-]
-
-EMBED_COLS = ["city_id", "first_category_id", "second_category_id", "management_group_id"]
+CATEGORICAL_COLS = ["store_nbr", "family_id", "city_id", "state_id", "store_type_id", "store_cluster"]
+EMBED_COLS = ["family_id", "city_id", "state_id", "store_type_id", "store_cluster"]
 
 
 class ResidualBlock(nn.Module):
-    """Pre-activation style Residual MLP block for tabular demand forecasting."""
-
     def __init__(self, dim: int, dropout: float = 0.15):
         super().__init__()
         self.block = nn.Sequential(
@@ -80,79 +60,54 @@ class ResidualBlock(nn.Module):
 
 
 class StockLensDeepNet(nn.Module):
-    """Deep Learning Entity-Embedding + Residual MLP architecture for Fresh Retail Demand."""
+    """PyTorch Entity-Embedding + Residual MLP for Multi-Region Supermarket Forecasting."""
 
     def __init__(self, cat_cardinalities: list[tuple[int, int]], num_continuous: int, hidden_dim: int = 192):
         super().__init__()
-        self.embeddings = nn.ModuleList(
-            [nn.Embedding(num_classes, emb_dim) for num_classes, emb_dim in cat_cardinalities]
-        )
-        total_emb_dim = sum(emb_dim for _, emb_dim in cat_cardinalities)
-
-        self.input_proj = nn.Sequential(
-            nn.Linear(total_emb_dim + num_continuous, hidden_dim),
+        self.embeddings = nn.ModuleList([nn.Embedding(n, d) for n, d in cat_cardinalities])
+        emb_total = sum(d for _, d in cat_cardinalities)
+        self.in_proj = nn.Sequential(
+            nn.Linear(emb_total + num_continuous, hidden_dim),
             nn.BatchNorm1d(hidden_dim),
             nn.SiLU(),
         )
         self.res1 = ResidualBlock(hidden_dim, dropout=0.15)
         self.res2 = ResidualBlock(hidden_dim, dropout=0.15)
-        self.head = nn.Sequential(
-            nn.Linear(hidden_dim, 64),
-            nn.SiLU(),
-            nn.Linear(64, 1),
-        )
+        self.head = nn.Sequential(nn.Linear(hidden_dim, 64), nn.SiLU(), nn.Linear(64, 1))
 
     def forward(self, x_cat: torch.Tensor, x_num: torch.Tensor) -> torch.Tensor:
         embs = [emb(x_cat[:, i]) for i, emb in enumerate(self.embeddings)]
         x = torch.cat(embs + [x_num], dim=1)
-        h = self.input_proj(x)
-        h = self.res1(h)
-        h = self.res2(h)
-        # Predict in log1p space -> non-negative demand after expm1
+        h = self.res2(self.res1(self.in_proj(x)))
         return self.head(h).squeeze(-1)
 
 
-def load_spark_feature_stores() -> tuple[pd.DataFrame, pd.DataFrame]:
-    """Load Spark-engineered Parquet feature stores efficiently with PyArrow."""
-    needed_cols = list(
-        dict.fromkeys(
-            ["store_id", "product_id", "dt", "is_stockout", "stock_hour6_22_cnt",
-             "sale_amount_clean", "recovered_demand", "estimated_lost_demand"]
-            + FEATURE_COLUMNS
-        )
-    )
-    print("[LOAD] Reading Spark Parquet feature stores via PyArrow...")
-    train_df = pq.read_table(SPARK_CLEANED_TRAIN_PATH, columns=needed_cols).to_pandas()
-    eval_df = pq.read_table(SPARK_CLEANED_EVAL_PATH, columns=needed_cols).to_pandas()
+def load_feature_stores() -> tuple[pd.DataFrame, pd.DataFrame, pd.DataFrame]:
+    meta_cols = ["dt", "store_nbr", "family", "city", "state", "store_type", "sales"]
+    needed = list(dict.fromkeys(meta_cols + FEATURE_COLUMNS))
+    print("[LOAD] Reading Apache Spark Parquet feature stores (train, val 16d, future 16d)...")
+    tr = pq.read_table(SPARK_TRAIN_FEATURES_PATH, columns=needed).to_pandas()
+    va = pq.read_table(SPARK_VAL_FEATURES_PATH, columns=needed).to_pandas()
+    fu = pq.read_table(SPARK_FUTURE_FEATURES_PATH, columns=needed).to_pandas()
 
-    # Downcast float64 -> float32 to minimize RAM footprint across ~4.15M rows
-    for df in (train_df, eval_df):
-        for col in df.select_dtypes(include=["float64"]).columns:
-            df[col] = df[col].astype(np.float32)
-        for col in df.select_dtypes(include=["int64"]).columns:
-            df[col] = df[col].astype(np.int32)
+    for df in (tr, va, fu):
+        df["dt"] = pd.to_datetime(df["dt"])
+        for c in df.select_dtypes(include=["float64"]).columns:
+            df[c] = df[c].astype(np.float32)
+        for c in df.select_dtypes(include=["int64"]).columns:
+            df[c] = df[c].astype(np.int32)
 
-    train_df["dt"] = pd.to_datetime(train_df["dt"])
-    eval_df["dt"] = pd.to_datetime(eval_df["dt"])
-    print(f"[LOAD] Train: {len(train_df):,} rows | Eval: {len(eval_df):,} rows | Features: {len(FEATURE_COLUMNS)}")
-    return train_df, eval_df
+    print(f"[LOAD] Train: {len(tr):,} | Val(16d): {len(va):,} | True Future(16d): {len(fu):,}")
+    return tr, va, fu
 
 
-def train_lightgbm(
-    X_tr: pd.DataFrame,
-    y_tr: np.ndarray,
-    X_val: pd.DataFrame,
-    y_val: np.ndarray,
-    X_eval: pd.DataFrame,
-    label: str,
-) -> tuple[np.ndarray, np.ndarray, lgb.LGBMRegressor, float]:
-    """Train a LightGBM regressor in log1p demand space for heteroscedastic retail stability."""
+def train_lightgbm(X_tr, y_tr, X_es, y_es, X_va, X_fu):
     t0 = time.time()
     model = lgb.LGBMRegressor(
-        n_estimators=700,
+        n_estimators=800,
         learning_rate=0.05,
         num_leaves=63,
-        min_child_samples=80,
+        min_child_samples=60,
         subsample=0.8,
         subsample_freq=1,
         colsample_bytree=0.8,
@@ -163,360 +118,320 @@ def train_lightgbm(
         verbose=-1,
     )
     model.fit(
-        X_tr,
-        np.log1p(np.maximum(y_tr, 0.0)),
-        eval_set=[(X_val, np.log1p(np.maximum(y_val, 0.0)))],
-        callbacks=[lgb.early_stopping(40, verbose=False)],
+        X_tr, np.log1p(np.maximum(y_tr, 0.0)),
+        eval_set=[(X_es, np.log1p(np.maximum(y_es, 0.0)))],
+        callbacks=[lgb.early_stopping(45, verbose=False)],
         categorical_feature=CATEGORICAL_COLS,
     )
-    val_pred = np.maximum(np.expm1(model.predict(X_val)), 0.0)
-    eval_pred = np.maximum(np.expm1(model.predict(X_eval)), 0.0)
+    p_es = np.maximum(np.expm1(model.predict(X_es)), 0.0)
+    p_va = np.maximum(np.expm1(model.predict(X_va)), 0.0)
+    p_fu = np.maximum(np.expm1(model.predict(X_fu)), 0.0)
     elapsed = round(time.time() - t0, 2)
-    print(f"[{label}] Best iter: {model.best_iteration_} | Time: {elapsed}s")
-    return val_pred, eval_pred, model, elapsed
+    print(f"[LightGBM] Best iter: {model.best_iteration_} | Time: {elapsed}s")
+    return p_es, p_va, p_fu, model, elapsed
 
 
-def train_xgboost(
-    X_tr: pd.DataFrame,
-    y_tr: np.ndarray,
-    X_val: pd.DataFrame,
-    y_val: np.ndarray,
-    X_eval: pd.DataFrame,
-) -> tuple[np.ndarray, np.ndarray, xgb.XGBRegressor, float]:
-    """Train histogram-based XGBoost on Stockout-Aware latent demand."""
+def train_xgboost(X_tr, y_tr, X_es, y_es, X_va, X_fu):
     t0 = time.time()
     model = xgb.XGBRegressor(
-        n_estimators=600,
+        n_estimators=700,
         learning_rate=0.05,
         max_depth=7,
-        min_child_weight=50,
+        min_child_weight=40,
         subsample=0.8,
         colsample_bytree=0.8,
         reg_alpha=0.5,
         reg_lambda=2.0,
         tree_method="hist",
-        early_stopping_rounds=35,
+        early_stopping_rounds=40,
         random_state=RANDOM_SEED,
         n_jobs=-1,
     )
     model.fit(
-        X_tr,
-        np.log1p(np.maximum(y_tr, 0.0)),
-        eval_set=[(X_val, np.log1p(np.maximum(y_val, 0.0)))],
+        X_tr, np.log1p(np.maximum(y_tr, 0.0)),
+        eval_set=[(X_es, np.log1p(np.maximum(y_es, 0.0)))],
         verbose=False,
     )
-    val_pred = np.maximum(np.expm1(model.predict(X_val)), 0.0)
-    eval_pred = np.maximum(np.expm1(model.predict(X_eval)), 0.0)
+    p_es = np.maximum(np.expm1(model.predict(X_es)), 0.0)
+    p_va = np.maximum(np.expm1(model.predict(X_va)), 0.0)
+    p_fu = np.maximum(np.expm1(model.predict(X_fu)), 0.0)
     elapsed = round(time.time() - t0, 2)
     print(f"[XGBoost] Best iter: {model.best_iteration} | Time: {elapsed}s")
-    return val_pred, eval_pred, model, elapsed
+    return p_es, p_va, p_fu, model, elapsed
 
 
-def train_pytorch_deepnet(
-    tr_df: pd.DataFrame,
-    val_df: pd.DataFrame,
-    eval_df: pd.DataFrame,
-    num_cols: list[str],
-    max_train_rows: int = 800_000,
-    epochs: int = 10,
-    batch_size: int = 4096,
-) -> tuple[np.ndarray, np.ndarray, list[dict], float]:
-    """Train PyTorch Entity-Embedding + Residual MLP on MPS/CPU."""
+def train_pytorch_deepnet(tr_df, es_df, va_df, fu_df, num_cols, max_train_rows=650_000, epochs=12, batch_size=4096):
     t0 = time.time()
     torch.manual_seed(RANDOM_SEED)
     np.random.seed(RANDOM_SEED)
-
     device = torch.device("mps" if torch.backends.mps.is_available() else "cpu")
     print(f"[PyTorch] Training StockLensDeepNet on device={device} (epochs={epochs})...")
 
-    # Subsample train if huge for fast convergence while keeping full val & eval
-    if len(tr_df) > max_train_rows:
-        tr_sub = tr_df.sample(n=max_train_rows, random_state=RANDOM_SEED)
-    else:
-        tr_sub = tr_df
+    tr_sub = tr_df.sample(n=min(len(tr_df), max_train_rows), random_state=RANDOM_SEED)
 
-    # Map categorical IDs to contiguous indices [0..K], reserving 0 for unseen
-    cat_maps: dict[str, dict[int, int]] = {}
-    cardinalities: list[tuple[int, int]] = []
+    cat_maps, cardinalities = {}, []
     for col in EMBED_COLS:
         uniq = np.sort(tr_df[col].unique())
         cat_maps[col] = {int(v): i + 1 for i, v in enumerate(uniq)}
-        n_classes = len(uniq) + 1
-        emb_dim = min(16, max(4, int(round(n_classes ** 0.5)) * 2))
-        cardinalities.append((n_classes, emb_dim))
+        n_cls = len(uniq) + 1
+        cardinalities.append((n_cls, min(16, max(4, int(round(n_cls ** 0.5)) * 2))))
 
-    def encode_cats(df: pd.DataFrame) -> np.ndarray:
+    def enc(df):
         arr = np.zeros((len(df), len(EMBED_COLS)), dtype=np.int64)
         for i, col in enumerate(EMBED_COLS):
-            m = cat_maps[col]
-            arr[:, i] = df[col].map(m).fillna(0).astype(np.int64).values
+            arr[:, i] = df[col].map(cat_maps[col]).fillna(0).astype(np.int64).values
         return arr
 
     scaler = StandardScaler()
-    X_tr_num = scaler.fit_transform(tr_sub[num_cols].fillna(0.0).values.astype(np.float32))
-    X_val_num = scaler.transform(val_df[num_cols].fillna(0.0).values.astype(np.float32))
-    X_eval_num = scaler.transform(eval_df[num_cols].fillna(0.0).values.astype(np.float32))
+    X_tr_n = np.clip(scaler.fit_transform(tr_sub[num_cols].fillna(0.0).values.astype(np.float32)), -8, 8)
+    X_es_n = np.clip(scaler.transform(es_df[num_cols].fillna(0.0).values.astype(np.float32)), -8, 8)
+    X_va_n = np.clip(scaler.transform(va_df[num_cols].fillna(0.0).values.astype(np.float32)), -8, 8)
+    X_fu_n = np.clip(scaler.transform(fu_df[num_cols].fillna(0.0).values.astype(np.float32)), -8, 8)
 
-    # Clip extreme standardized values for neural network stability
-    X_tr_num = np.clip(X_tr_num, -8.0, 8.0)
-    X_val_num = np.clip(X_val_num, -8.0, 8.0)
-    X_eval_num = np.clip(X_eval_num, -8.0, 8.0)
+    X_tr_c, X_es_c, X_va_c, X_fu_c = enc(tr_sub), enc(es_df), enc(va_df), enc(fu_df)
+    y_tr = np.log1p(np.maximum(tr_sub["sales"].values.astype(np.float32), 0.0))
+    y_es = np.log1p(np.maximum(es_df["sales"].values.astype(np.float32), 0.0))
 
-    X_tr_cat = encode_cats(tr_sub)
-    X_val_cat = encode_cats(val_df)
-    X_eval_cat = encode_cats(eval_df)
-
-    y_tr = np.log1p(np.maximum(tr_sub["recovered_demand"].values.astype(np.float32), 0.0))
-    y_val = np.log1p(np.maximum(val_df["recovered_demand"].values.astype(np.float32), 0.0))
-
-    train_loader = DataLoader(
-        TensorDataset(torch.from_numpy(X_tr_cat), torch.from_numpy(X_tr_num), torch.from_numpy(y_tr)),
-        batch_size=batch_size,
-        shuffle=True,
-        drop_last=False,
+    loader = DataLoader(
+        TensorDataset(torch.from_numpy(X_tr_c), torch.from_numpy(X_tr_n), torch.from_numpy(y_tr)),
+        batch_size=batch_size, shuffle=True,
     )
+    model = StockLensDeepNet(cardinalities, len(num_cols), hidden_dim=192).to(device)
+    opt = torch.optim.AdamW(model.parameters(), lr=1e-3, weight_decay=3e-4)
+    sched = torch.optim.lr_scheduler.CosineAnnealingLR(opt, T_max=epochs)
+    crit = nn.MSELoss()
 
-    model = StockLensDeepNet(cardinalities, num_continuous=len(num_cols), hidden_dim=192).to(device)
-    optimizer = torch.optim.AdamW(model.parameters(), lr=8e-4, weight_decay=3e-4)
-    scheduler = torch.optim.lr_scheduler.CosineAnnealingLR(optimizer, T_max=epochs)
-    criterion = nn.MSELoss()
-
-    def predict_batches(x_cat: np.ndarray, x_num: np.ndarray) -> np.ndarray:
+    def predict_b(xc, xn):
         model.eval()
-        preds = []
+        out = []
         with torch.no_grad():
-            for start in range(0, len(x_num), 16384):
-                bc = torch.from_numpy(x_cat[start : start + 16384]).to(device)
-                bn = torch.from_numpy(x_num[start : start + 16384]).to(device)
-                out = model(bc, bn).cpu().numpy()
-                preds.append(out)
-        return np.concatenate(preds)
+            for s in range(0, len(xn), 16384):
+                out.append(model(torch.from_numpy(xc[s:s+16384]).to(device), torch.from_numpy(xn[s:s+16384]).to(device)).cpu().numpy())
+        return np.concatenate(out)
 
-    history = []
-    best_val_loss = float("inf")
-    best_state = None
-
-    for epoch in range(1, epochs + 1):
+    hist, best_loss, best_state = [], float("inf"), None
+    for ep in range(1, epochs + 1):
         model.train()
-        running_loss = 0.0
-        n_batches = 0
-        for bc, bn, by in train_loader:
+        tot, nb = 0.0, 0
+        for bc, bn, by in loader:
             bc, bn, by = bc.to(device), bn.to(device), by.to(device)
-            optimizer.zero_grad()
-            pred = model(bc, bn)
-            loss = criterion(pred, by)
+            opt.zero_grad()
+            loss = crit(model(bc, bn), by)
             loss.backward()
             torch.nn.utils.clip_grad_norm_(model.parameters(), 2.0)
-            optimizer.step()
-            running_loss += float(loss.item())
-            n_batches += 1
-        scheduler.step()
-
-        val_log_pred = predict_batches(X_val_cat, X_val_num)
-        val_loss = float(np.mean((val_log_pred - y_val) ** 2))
-        history.append({
-            "epoch": epoch,
-            "train_loss": round(running_loss / max(n_batches, 1), 5),
-            "val_mse_log": round(val_loss, 5),
-        })
-        if val_loss < best_val_loss:
-            best_val_loss = val_loss
+            opt.step()
+            tot += float(loss.item())
+            nb += 1
+        sched.step()
+        es_log = predict_b(X_es_c, X_es_n)
+        es_mse = float(np.mean((es_log - y_es) ** 2))
+        hist.append({"epoch": ep, "train_mse_log": round(tot / max(nb, 1), 5), "val_mse_log": round(es_mse, 5)})
+        if es_mse < best_loss:
+            best_loss = es_mse
             best_state = {k: v.detach().cpu().clone() for k, v in model.state_dict().items()}
-        print(f"  Epoch {epoch:02d}/{epochs} | train_loss={history[-1]['train_loss']:.5f} | val_mse_log={val_loss:.5f}")
+        print(f"  Epoch {ep:02d}/{epochs} | train_mse_log={hist[-1]['train_mse_log']:.5f} | val_mse_log={es_mse:.5f}")
 
     if best_state is not None:
         model.load_state_dict(best_state)
         torch.save(best_state, MODELS_DIR / "stocklens_deepnet.pt")
 
-    val_pred = np.maximum(np.expm1(predict_batches(X_val_cat, X_val_num)), 0.0)
-    eval_pred = np.maximum(np.expm1(predict_batches(X_eval_cat, X_eval_num)), 0.0)
+    p_es = np.maximum(np.expm1(predict_b(X_es_c, X_es_n)), 0.0)
+    p_va = np.maximum(np.expm1(predict_b(X_va_c, X_va_n)), 0.0)
+    p_fu = np.maximum(np.expm1(predict_b(X_fu_c, X_fu_n)), 0.0)
     elapsed = round(time.time() - t0, 2)
-    print(f"[PyTorch] Done in {elapsed}s | Best val_mse_log={best_val_loss:.5f}")
-    return val_pred, eval_pred, history, elapsed
+    print(f"[PyTorch] Done in {elapsed}s | Best val_mse_log={best_loss:.5f}")
+    return p_es, p_va, p_fu, hist, elapsed
 
 
-def optimize_ensemble_weights(
-    y_val: np.ndarray,
-    preds_list: list[np.ndarray],
-) -> np.ndarray:
-    """Find optimal non-negative convex weights minimizing RMSE (smooth) on validation week."""
-    P = np.column_stack(preds_list)
+def optimize_weights(y_true, preds_list):
+    P = np.column_stack([np.log1p(np.maximum(p, 0.0)) for p in preds_list])
+    yt = np.log1p(np.maximum(y_true, 0.0))
 
-    def loss_fn(w: np.ndarray) -> float:
-        blend = P @ w
-        return float(np.sqrt(np.mean((blend - y_val) ** 2)))
+    def loss_fn(w):
+        return float(np.sqrt(np.mean((P @ w - yt) ** 2)))
 
-    init = np.ones(len(preds_list)) / len(preds_list)
-    bounds = [(0.05, 0.90)] * len(preds_list)
-    constraints = {"type": "eq", "fun": lambda w: np.sum(w) - 1.0}
-    res = minimize(loss_fn, init, method="SLSQP", bounds=bounds, constraints=constraints)
+    res = minimize(
+        loss_fn,
+        np.ones(len(preds_list)) / len(preds_list),
+        method="SLSQP",
+        bounds=[(0.05, 0.85)] * len(preds_list),
+        constraints={"type": "eq", "fun": lambda w: np.sum(w) - 1.0},
+    )
     return res.x
 
 
 def run_training_benchmark() -> None:
-    """Run full AI model training, evaluation, and supermarket business impact benchmark."""
-    train_df, eval_df = load_spark_feature_stores()
+    tr_full, va_df, fu_df = load_feature_stores()
 
-    # Strict Temporal Validation Split: last 7 days of train -> validation, earlier days -> train
-    max_train_dt = train_df["dt"].max()
-    val_cutoff = max_train_dt - pd.Timedelta(days=6)
-    tr_mask = train_df["dt"] < val_cutoff
-    val_mask = train_df["dt"] >= val_cutoff
+    # Early-stopping split inside train: last 16 days of train (2017-07-15..2017-07-30)
+    # Never touches va_df (2017-07-31..2017-08-15) during tuning!
+    es_cutoff = pd.Timestamp("2017-07-15")
+    tr_df = tr_full[tr_full["dt"] < es_cutoff].reset_index(drop=True)
+    es_df = tr_full[tr_full["dt"] >= es_cutoff].reset_index(drop=True)
 
-    tr_df = train_df.loc[tr_mask].reset_index(drop=True)
-    val_df = train_df.loc[val_mask].reset_index(drop=True)
-    print(f"[SPLIT] Train: {len(tr_df):,} rows (< {val_cutoff.date()}) | "
-          f"Val: {len(val_df):,} rows (>= {val_cutoff.date()}) | "
-          f"Test/Eval: {len(eval_df):,} rows ({eval_df['dt'].min().date()} -> {eval_df['dt'].max().date()})")
+    X_tr, y_tr = tr_df[FEATURE_COLUMNS], tr_df["sales"].values
+    X_es, y_es = es_df[FEATURE_COLUMNS], es_df["sales"].values
+    X_va, y_va = va_df[FEATURE_COLUMNS], va_df["sales"].values
+    X_fu = fu_df[FEATURE_COLUMNS]
 
-    X_tr = tr_df[FEATURE_COLUMNS]
-    X_val = val_df[FEATURE_COLUMNS]
-    X_eval = eval_df[FEATURE_COLUMNS]
+    # 1. Baseline Cara Lama (28-Day Moving Average without AI)
+    va_naive = np.maximum(va_df["roll_mean_28d_sales"].values, 0.0)
 
-    y_tr_raw = tr_df["sale_amount_clean"].values
-    y_val_raw = val_df["sale_amount_clean"].values
-    y_tr_latent = tr_df["recovered_demand"].values
-    y_val_latent = val_df["recovered_demand"].values
+    # 2. LightGBM
+    es_lgb, va_lgb, fu_lgb, lgb_model, t_lgb = train_lightgbm(X_tr, y_tr, X_es, y_es, X_va, X_fu)
 
-    y_eval_raw = eval_df["sale_amount_clean"].values
-    y_eval_latent = eval_df["recovered_demand"].values
-    in_stock_mask = eval_df["is_stockout"].values == 0
-
-    # 1. LightGBM (Naive Raw Sales — ignores stockout censoring)
-    val_lgb_naive, eval_lgb_naive, _, t_lgb_naive = train_lightgbm(
-        X_tr, y_tr_raw, X_val, y_val_raw, X_eval, label="LightGBM-Naive"
-    )
-
-    # 2. LightGBM (Stockout-Aware Latent Demand)
-    val_lgb_sa, eval_lgb_sa, lgb_sa_model, t_lgb_sa = train_lightgbm(
-        X_tr, y_tr_latent, X_val, y_val_latent, X_eval, label="LightGBM-StockoutAware"
-    )
-
-    # Export Feature Importance from Stockout-Aware LightGBM
     fi_df = pd.DataFrame({
         "feature": FEATURE_COLUMNS,
-        "importance_gain": lgb_sa_model.booster_.feature_importance(importance_type="gain"),
-        "importance_split": lgb_sa_model.booster_.feature_importance(importance_type="split"),
+        "importance_gain": lgb_model.booster_.feature_importance(importance_type="gain"),
     }).sort_values("importance_gain", ascending=False)
     fi_df["importance_gain_pct"] = (fi_df["importance_gain"] / fi_df["importance_gain"].sum() * 100.0).round(3)
     fi_df.to_csv(METRICS_DIR / "feature_importance.csv", index=False)
 
-    # 3. XGBoost (Stockout-Aware Latent Demand)
-    val_xgb, eval_xgb, _, t_xgb = train_xgboost(
-        X_tr, y_tr_latent, X_val, y_val_latent, X_eval
-    )
+    # 3. XGBoost
+    es_xgb, va_xgb, fu_xgb, _, t_xgb = train_xgboost(X_tr, y_tr, X_es, y_es, X_va, X_fu)
 
-    # 4. PyTorch Deep Learning (Entity Embeddings + Residual MLP)
+    # 4. PyTorch DeepNet
     num_cols = [c for c in FEATURE_COLUMNS if c not in EMBED_COLS]
-    val_dl, eval_dl, dl_history, t_dl = train_pytorch_deepnet(tr_df, val_df, eval_df, num_cols=num_cols)
-    pd.DataFrame(dl_history).to_csv(METRICS_DIR / "pytorch_training_history.csv", index=False)
+    es_dl, va_dl, fu_dl, dl_hist, t_dl = train_pytorch_deepnet(tr_df, es_df, va_df, fu_df, num_cols=num_cols)
+    pd.DataFrame(dl_hist).to_csv(METRICS_DIR / "pytorch_training_history.csv", index=False)
 
-    # 5. StockLens Hybrid Ensemble (LightGBM + XGBoost + PyTorch DeepNet)
-    weights = optimize_ensemble_weights(y_val_latent, [val_lgb_sa, val_xgb, val_dl])
-    w_lgb, w_xgb, w_dl = [round(float(w), 4) for w in weights]
+    # 5. StockLens Hybrid Ensemble (tuned strictly on es_df)
+    w = optimize_weights(y_es, [es_lgb, es_xgb, es_dl])
+    w_lgb, w_xgb, w_dl = [round(float(x), 4) for x in w]
     print(f"[ENSEMBLE] Optimal weights -> LightGBM: {w_lgb}, XGBoost: {w_xgb}, PyTorch DeepNet: {w_dl}")
-    eval_hybrid = w_lgb * eval_lgb_sa + w_xgb * eval_xgb + w_dl * eval_dl
 
-    # Collect all model predictions
+    va_hybrid = np.expm1(w_lgb * np.log1p(va_lgb) + w_xgb * np.log1p(va_xgb) + w_dl * np.log1p(va_dl))
+    fu_hybrid = np.expm1(w_lgb * np.log1p(fu_lgb) + w_xgb * np.log1p(fu_xgb) + w_dl * np.log1p(fu_dl))
+
     model_preds = {
-        "LightGBM (Naive Raw Sales)": ("sale_amount_clean", eval_lgb_naive, t_lgb_naive),
-        "LightGBM (Stockout-Aware)": ("recovered_demand", eval_lgb_sa, t_lgb_sa),
-        "XGBoost (Stockout-Aware)": ("recovered_demand", eval_xgb, t_xgb),
-        "PyTorch DeepNet (Entity-Emb ResNet)": ("recovered_demand", eval_dl, t_dl),
-        "StockLens Hybrid Ensemble (LGB+XGB+DL)": ("recovered_demand", eval_hybrid, round(t_lgb_sa + t_xgb + t_dl, 2)),
+        "Cara Lama (Rata-rata 28 Hari — Non-AI)": (va_naive, 0.1),
+        "LightGBM (Gradient Boosting)": (va_lgb, t_lgb),
+        "XGBoost (Histogram Boosting)": (va_xgb, t_xgb),
+        "PyTorch DeepNet (Entity-Emb ResNet)": (va_dl, t_dl),
+        "StockLens Hybrid Ensemble (LGB+XGB+DL)": (va_hybrid, round(t_lgb + t_xgb + t_dl, 2)),
     }
 
-    # Include Spark MLlib GBT if already trained
+    # Merge Apache Spark MLlib GBT results
     spark_preds_path = PROCESSED_DATA_DIR / "preds_spark_gbt.parquet"
     spark_json_path = METRICS_DIR / "spark_mllib_results.json"
     if spark_preds_path.exists() and spark_json_path.exists():
-        spark_pdf = pd.read_parquet(spark_preds_path)
-        spark_pdf["dt"] = pd.to_datetime(spark_pdf["dt"])
-        merged_spark = eval_df[["store_id", "product_id", "dt"]].merge(
-            spark_pdf[["store_id", "product_id", "dt", "pred_spark_gbt"]],
-            on=["store_id", "product_id", "dt"],
-            how="left",
+        sp_df = pd.read_parquet(spark_preds_path)
+        sp_df["dt"] = pd.to_datetime(sp_df["dt"])
+        merged = va_df[["store_nbr", "family", "dt"]].merge(
+            sp_df[["store_nbr", "family", "dt", "pred_spark_gbt"]],
+            on=["store_nbr", "family", "dt"], how="left",
         )
         with open(spark_json_path, "r", encoding="utf-8") as f:
-            spark_meta = json.load(f)
-        model_preds["Spark MLlib GBT (Distributed)"] = (
-            "recovered_demand",
-            merged_spark["pred_spark_gbt"].fillna(pd.Series(eval_lgb_sa, index=merged_spark.index)).values,
-            spark_meta["runtime_seconds"],
+            sp_meta = json.load(f)
+        model_preds["Apache Spark MLlib GBT (Distributed)"] = (
+            merged["pred_spark_gbt"].fillna(pd.Series(va_lgb, index=merged.index)).values,
+            sp_meta["runtime_seconds"],
         )
 
-    # Evaluate every model on BOTH: (A) All 350k Eval Latent Demand, (B) Uncensored In-Stock Ground Truth
-    rows_comp = []
-    rows_biz = []
-    for name, (target, preds, runtime_s) in model_preds.items():
-        m_latent = regression_metrics(y_eval_latent, preds)
-        m_instock = regression_metrics(y_eval_raw[in_stock_mask], preds[in_stock_mask])
-        biz = compute_supermarket_business_impact(y_eval_latent, preds)
-
-        rows_comp.append({
-            "model": name,
-            "training_target": target,
-            "runtime_sec": runtime_s,
-            "latent_rmse": m_latent["rmse"],
-            "latent_mae": m_latent["mae"],
-            "latent_wape_pct": m_latent["wape_pct"],
-            "latent_r2": m_latent["r2"],
-            "latent_bias_pct": m_latent["bias_pct"],
-            "instock_rmse": m_instock["rmse"],
-            "instock_mae": m_instock["mae"],
-            "instock_wape_pct": m_instock["wape_pct"],
-            "instock_r2": m_instock["r2"],
-            "instock_bias_pct": m_instock["bias_pct"],
-        })
+    rows_comp, rows_biz = [], []
+    for name, (preds, rt) in model_preds.items():
+        m = regression_metrics(y_va, preds)
+        biz = compute_supermarket_business_impact(y_va, preds)
+        rows_comp.append({"model": name, "runtime_sec": rt, **m})
         rows_biz.append({"model": name, **biz})
 
-    comp_df = pd.DataFrame(rows_comp).sort_values("latent_wape_pct")
-    biz_df = pd.DataFrame(rows_biz).sort_values("total_mismatch_cost_million_idr")
+    comp_df = pd.DataFrame(rows_comp).sort_values("wape_pct")
+    biz_df = pd.DataFrame(rows_biz).sort_values("total_mismatch_cost_billion_idr")
 
     comp_df.to_csv(METRICS_DIR / "model_comparison.csv", index=False)
     biz_df.to_csv(METRICS_DIR / "business_impact.csv", index=False)
-
-    summary_payload = {
-        "ensemble_weights": {"lightgbm": w_lgb, "xgboost": w_xgb, "pytorch_deepnet": w_dl},
-        "eval_total_rows": int(len(eval_df)),
-        "eval_instock_rows": int(in_stock_mask.sum()),
-        "models": comp_df.to_dict(orient="records"),
-        "business_impact": biz_df.to_dict(orient="records"),
-    }
     with open(METRICS_DIR / "model_comparison.json", "w", encoding="utf-8") as f:
-        json.dump(summary_payload, f, indent=2)
+        json.dump({
+            "ensemble_weights": {"lightgbm": w_lgb, "xgboost": w_xgb, "pytorch_deepnet": w_dl},
+            "val_rows": int(len(va_df)),
+            "future_rows": int(len(fu_df)),
+            "models": comp_df.to_dict(orient="records"),
+            "business_impact": biz_df.to_dict(orient="records"),
+        }, f, indent=2)
 
-    # Save compact predictions table for visualization & Streamlit interactive simulator
-    pred_out = eval_df[[
-        "city_id", "store_id", "first_category_id", "product_id", "dt",
-        "is_stockout", "stock_hour6_22_cnt", "discount_pct", "activity_flag",
-        "holiday_flag", "avg_temperature", "precpt", "sale_amount_clean", "recovered_demand",
-    ]].copy()
-    pred_out["pred_lgb_naive"] = eval_lgb_naive.astype(np.float32)
-    pred_out["pred_lgb_sa"] = eval_lgb_sa.astype(np.float32)
-    pred_out["pred_xgb"] = eval_xgb.astype(np.float32)
-    pred_out["pred_pytorch"] = eval_dl.astype(np.float32)
-    pred_out["pred_hybrid"] = eval_hybrid.astype(np.float32)
-    if "Spark MLlib GBT (Distributed)" in model_preds:
-        pred_out["pred_spark_gbt"] = model_preds["Spark MLlib GBT (Distributed)"][1].astype(np.float32)
+    # ---------------- EXPORT CLEAR VALIDATION & TRUE FUTURE FORECASTS ----------------
+    # A. Validation 16-day comparison by Real Product Category (2017-07-31..2017-08-15)
+    va_out = va_df[["dt", "city", "state", "store_nbr", "family", "onpromotion", "sales"]].copy()
+    va_out["pred_naive"] = va_naive
+    va_out["pred_hybrid"] = va_hybrid
+    va_out["product_name_id"] = va_out["family"].map(lambda x: PRODUCT_LABELS_ID.get(x, x))
 
-    pred_out.to_parquet(PROCESSED_DATA_DIR / "eval_predictions.parquet", index=False)
-
-    # Also save a compact city-day forecast summary CSV (< 50 KB) for GitHub & Streamlit fallback
-    city_day_fc = pred_out.groupby(["city_id", "dt"], as_index=False).agg(
-        observed_sales=("sale_amount_clean", "sum"),
-        recovered_demand=("recovered_demand", "sum"),
-        pred_naive=("pred_lgb_naive", "sum"),
+    val_prod_daily = va_out.groupby(["family", "product_name_id", "dt"], as_index=False).agg(
+        actual_sales=("sales", "sum"),
+        pred_naive=("pred_naive", "sum"),
         pred_hybrid=("pred_hybrid", "sum"),
-        pred_pytorch=("pred_pytorch", "sum"),
-        stockout_rate=("is_stockout", "mean"),
     )
-    city_day_fc.to_csv(METRICS_DIR / "eval_city_daily_forecasts.csv", index=False)
+    val_prod_daily["dt"] = val_prod_daily["dt"].dt.strftime("%Y-%m-%d")
+    val_prod_daily.to_csv(METRICS_DIR / "val_product_daily_forecasts.csv", index=False)
 
-    print("\n================ MODEL BENCHMARK SUMMARY ================")
-    print(comp_df[["model", "latent_wape_pct", "latent_rmse", "latent_r2", "latent_bias_pct", "instock_wape_pct"]].to_string(index=False))
-    print("\n============= SUPERMARKET BUSINESS IMPACT (7 DAYS) =============")
-    print(biz_df[["model", "waste_cost_million_idr", "lost_margin_million_idr", "total_mismatch_cost_million_idr", "fill_rate_pct"]].to_string(index=False))
+    # B. TRUE 16-DAY FUTURE FORECASTS (2017-08-16..2017-08-31) — THE CLEAR BUSINESS DELIVERY!
+    fu_out = fu_df[["dt", "city", "state", "store_nbr", "family", "onpromotion", "is_any_holiday", "is_payday"]].copy()
+    fu_out["forecast_units"] = np.round(fu_hybrid, 2)
+    fu_out["product_name_id"] = fu_out["family"].map(lambda x: PRODUCT_LABELS_ID.get(x, x))
+    fu_out["dt_str"] = fu_out["dt"].dt.strftime("%Y-%m-%d")
+
+    # Compare future 16 days vs previous 16 days (va_df) per product & per city-product!
+    prev_prod = va_out.groupby("family", as_index=False)["sales"].sum().rename(columns={"sales": "prev_16d_actual"})
+    fut_prod_summary = (
+        fu_out.groupby(["family", "product_name_id"], as_index=False)
+        .agg(
+            future_16d_forecast=("forecast_units", "sum"),
+            avg_daily_forecast=("forecast_units", lambda s: s.sum() / 16.0),
+            promo_items_total=("onpromotion", "sum"),
+        )
+        .merge(prev_prod, on="family", how="left")
+    )
+    fut_prod_summary["change_vs_prev_16d_pct"] = (
+        (fut_prod_summary["future_16d_forecast"] - fut_prod_summary["prev_16d_actual"])
+        / (fut_prod_summary["prev_16d_actual"] + 1.0) * 100.0
+    ).round(1)
+    fut_prod_summary["rekomendasi_stok"] = np.where(
+        fut_prod_summary["change_vs_prev_16d_pct"] >= 5.0,
+        "🔥 Tambah Stok (Permintaan Naik)",
+        np.where(
+            fut_prod_summary["change_vs_prev_16d_pct"] <= -5.0,
+            "🟡 Kurangi Pesanan (Permintaan Turun)",
+            "🟢 Pertahankan Stok (Stabil)",
+        ),
+    )
+    fut_prod_summary = fut_prod_summary.sort_values("future_16d_forecast", ascending=False)
+    for c in ["future_16d_forecast", "avg_daily_forecast", "prev_16d_actual"]:
+        fut_prod_summary[c] = fut_prod_summary[c].round(1)
+    fut_prod_summary.to_csv(METRICS_DIR / "future_product_summary.csv", index=False)
+
+    # Daily future forecast by real product category (33 products × 16 future days = 528 rows)
+    fut_prod_daily = fu_out.groupby(["family", "product_name_id", "dt_str"], as_index=False).agg(
+        forecast_units=("forecast_units", "sum"),
+        promo_items=("onpromotion", "sum"),
+        is_holiday=("is_any_holiday", "max"),
+        is_payday=("is_payday", "max"),
+    ).rename(columns={"dt_str": "dt"})
+    fut_prod_daily["forecast_units"] = fut_prod_daily["forecast_units"].round(1)
+    fut_prod_daily.to_csv(METRICS_DIR / "future_product_daily.csv", index=False)
+
+    # City × Product future 16-day summary (22 cities × 33 products = 726 rows)
+    prev_cp = va_out.groupby(["city", "family"], as_index=False)["sales"].sum().rename(columns={"sales": "prev_16d_actual"})
+    fut_city_prod = (
+        fu_out.groupby(["city", "state", "family", "product_name_id"], as_index=False)
+        .agg(
+            n_stores=("store_nbr", "nunique"),
+            future_16d_forecast=("forecast_units", "sum"),
+            promo_items=("onpromotion", "sum"),
+        )
+        .merge(prev_cp, on=["city", "family"], how="left")
+    )
+    fut_city_prod["change_pct"] = (
+        (fut_city_prod["future_16d_forecast"] - fut_city_prod["prev_16d_actual"])
+        / (fut_city_prod["prev_16d_actual"] + 1.0) * 100.0
+    ).round(1)
+    for c in ["future_16d_forecast", "prev_16d_actual"]:
+        fut_city_prod[c] = fut_city_prod[c].round(1)
+    fut_city_prod.to_csv(METRICS_DIR / "future_city_product_summary.csv", index=False)
+
+    print("\n================ MODEL BENCHMARK SUMMARY (16-DAY OUT-OF-SAMPLE) ================")
+    print(comp_df[["model", "wape_pct", "rmsle", "rmse", "r2", "bias_pct"]].to_string(index=False))
+    print("\n================ TOP 10 PRODUCTS FORECASTED FOR NEXT 16 DAYS (2017-08-16..31) ================")
+    print(fut_prod_summary[["product_name_id", "family", "future_16d_forecast", "change_vs_prev_16d_pct", "rekomendasi_stok"]].head(10).to_string(index=False))
 
 
 if __name__ == "__main__":

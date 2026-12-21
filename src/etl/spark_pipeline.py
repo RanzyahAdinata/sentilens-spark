@@ -1,7 +1,8 @@
-"""Apache Spark (PySpark) Big Data ETL, Stockout-Aware Demand Recovery, and Feature Engineering.
+"""Apache Spark (PySpark) Multi-Table Big Data ETL & Feature Engineering Pipeline.
 
-Processes all 4.85M rows of FreshRetailNet-50K (4.5M train + 350k eval) natively in Spark
-using Catalyst-optimized SQL expressions and Window functions (zero slow Python UDFs).
+Processes all 3,000,888 historical rows + 28,512 future rows across 6 relational tables
+(train, test, stores, oil, holidays_events, transactions) for 54 real supermarkets
+across 22 real cities and 33 named product categories.
 """
 
 from __future__ import annotations
@@ -19,16 +20,17 @@ from pyspark.sql.types import DoubleType
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent.parent))
 from src.config import (
     METRICS_DIR,
-    RAW_EVAL_PATH,
-    RAW_TRAIN_PATH,
+    PRODUCT_LABELS_ID,
+    RAW_DATA_DIR,
     SPARK_ANALYTICS_DIR,
-    SPARK_CLEANED_EVAL_PATH,
-    SPARK_CLEANED_TRAIN_PATH,
+    SPARK_FUTURE_FEATURES_PATH,
+    SPARK_TRAIN_FEATURES_PATH,
+    SPARK_VAL_FEATURES_PATH,
     configure_java_home,
 )
 
 
-def create_spark_session(app_name: str = "StockLens-Spark-ETL") -> SparkSession:
+def create_spark_session(app_name: str = "StockLens-Spark-Supermarket-ETL") -> SparkSession:
     """Create a tuned local Apache Spark session."""
     java_home = configure_java_home()
     if java_home:
@@ -48,467 +50,386 @@ def create_spark_session(app_name: str = "StockLens-Spark-ETL") -> SparkSession:
     return spark
 
 
-def audit_raw_datasets(train_df: DataFrame, eval_df: DataFrame) -> dict:
-    """Compute Big Data audit metrics across all 4.85M rows."""
+def load_and_join_tables(spark: SparkSession) -> tuple[DataFrame, dict]:
+    """Ingest all 6 supermarket CSV tables, audit 3M+ rows, clean, and join in Spark."""
     t0 = time.time()
-    combined = train_df.unionByName(eval_df)
 
-    stats = combined.agg(
-        F.count("*").alias("total_rows"),
-        F.countDistinct("city_id").alias("n_cities"),
-        F.countDistinct("store_id").alias("n_stores"),
-        F.countDistinct("product_id").alias("n_products"),
-        F.countDistinct("first_category_id").alias("n_first_categories"),
-        F.countDistinct("second_category_id").alias("n_second_categories"),
-        F.countDistinct("third_category_id").alias("n_third_categories"),
-        F.min("dt").alias("min_date"),
-        F.max("dt").alias("max_date"),
-        F.avg(F.when(F.col("stock_hour6_22_cnt") > 0, 1.0).otherwise(0.0)).alias("stockout_day_rate"),
-        F.avg("stock_hour6_22_cnt").alias("avg_stockout_hours"),
-        F.avg("sale_amount").alias("avg_sale_amount"),
-        F.sum("sale_amount").alias("total_sale_volume"),
-    ).collect()[0].asDict()
+    train_raw = (
+        spark.read.csv(str(RAW_DATA_DIR / "train.csv"), header=True, inferSchema=True)
+        .withColumn("dt", F.to_date("date", "yyyy-MM-dd"))
+        .withColumn("sales", F.greatest(F.col("sales").cast("double"), F.lit(0.0)))
+        .withColumn("onpromotion", F.coalesce(F.col("onpromotion").cast("double"), F.lit(0.0)))
+        .withColumn("split", F.lit("train"))
+    )
 
-    train_rows = train_df.count()
-    eval_rows = eval_df.count()
+    test_raw = (
+        spark.read.csv(str(RAW_DATA_DIR / "test.csv"), header=True, inferSchema=True)
+        .withColumn("dt", F.to_date("date", "yyyy-MM-dd"))
+        .withColumn("sales", F.lit(None).cast(DoubleType()))
+        .withColumn("onpromotion", F.coalesce(F.col("onpromotion").cast("double"), F.lit(0.0)))
+        .withColumn("split", F.lit("future"))
+    )
 
-    # Check nulls across scalar columns
-    scalar_cols = [
-        "city_id", "store_id", "product_id", "dt", "sale_amount",
-        "stock_hour6_22_cnt", "discount", "holiday_flag", "activity_flag",
-        "precpt", "avg_temperature", "avg_humidity", "avg_wind_level",
-    ]
-    null_exprs = [F.sum(F.when(F.col(c).isNull(), 1).otherwise(0)).alias(c) for c in scalar_cols]
-    null_counts = combined.agg(*null_exprs).collect()[0].asDict()
+    stores = (
+        spark.read.csv(str(RAW_DATA_DIR / "stores.csv"), header=True, inferSchema=True)
+        .withColumnRenamed("type", "store_type")
+        .withColumnRenamed("cluster", "store_cluster")
+    )
 
-    # Anomaly counts before cleaning
-    anomalies = combined.agg(
-        F.sum(F.when(F.col("discount") > 1.0, 1).otherwise(0)).alias("discount_gt_1"),
-        F.sum(F.when(F.col("discount") < 0.0, 1).otherwise(0)).alias("discount_lt_0"),
-        F.sum(F.when(F.col("sale_amount") < 0.0, 1).otherwise(0)).alias("negative_sales"),
-    ).collect()[0].asDict()
+    # Clean & forward-fill oil prices (macroeconomic indicator)
+    oil_raw = (
+        spark.read.csv(str(RAW_DATA_DIR / "oil.csv"), header=True, inferSchema=True)
+        .withColumn("dt", F.to_date("date", "yyyy-MM-dd"))
+        .withColumn("oil_price", F.col("dcoilwtico").cast("double"))
+        .select("dt", "oil_price")
+    )
+    w_oil_ff = Window.orderBy("dt").rowsBetween(Window.unboundedPreceding, 0)
+    w_oil_bf = Window.orderBy("dt").rowsBetween(0, Window.unboundedFollowing)
+    oil = oil_raw.withColumn(
+        "oil_price",
+        F.coalesce(
+            F.last("oil_price", ignorenulls=True).over(w_oil_ff),
+            F.first("oil_price", ignorenulls=True).over(w_oil_bf),
+        ),
+    )
+
+    # Holidays & Events (exclude transferred holidays that were moved to another day)
+    hol_raw = (
+        spark.read.csv(str(RAW_DATA_DIR / "holidays_events.csv"), header=True, inferSchema=True)
+        .withColumn("dt", F.to_date("date", "yyyy-MM-dd"))
+        .filter((F.col("transferred") == False) | F.col("transferred").isNull())
+    )
+    nat_holidays = (
+        hol_raw.filter(F.col("locale") == "National")
+        .groupBy("dt")
+        .agg(
+            F.lit(1).alias("is_national_holiday"),
+            F.max(F.when(F.col("type") == "Event", 1).otherwise(0)).alias("is_special_event"),
+        )
+    )
+    local_holidays = (
+        hol_raw.filter(F.col("locale").isin("Local", "Regional"))
+        .groupBy("dt", F.col("locale_name").alias("city"))
+        .agg(F.lit(1).alias("is_local_holiday"))
+    )
+
+    # Store daily customer foot traffic
+    transactions = (
+        spark.read.csv(str(RAW_DATA_DIR / "transactions.csv"), header=True, inferSchema=True)
+        .withColumn("dt", F.to_date("date", "yyyy-MM-dd"))
+        .select("dt", "store_nbr", F.col("transactions").cast("double").alias("store_transactions"))
+    )
+
+    # Audit full 3M+ historical rows
+    n_train = train_raw.count()
+    n_future = test_raw.count()
+    st_audit = train_raw.join(F.broadcast(stores), on="store_nbr", how="left").agg(
+        F.countDistinct("city").alias("n_cities"),
+        F.countDistinct("state").alias("n_states"),
+        F.countDistinct("store_nbr").alias("n_stores"),
+        F.countDistinct("family").alias("n_products"),
+        F.min("dt").alias("min_dt"),
+        F.max("dt").alias("max_dt"),
+        F.sum("sales").alias("total_sales_units"),
+        F.avg(F.when(F.col("onpromotion") > 0, 1.0).otherwise(0.0)).alias("promo_rate"),
+    ).collect()[0]
+
+    fut_dates = test_raw.agg(F.min("dt").alias("fmin"), F.max("dt").alias("fmax")).collect()[0]
 
     audit = {
-        "dataset": "Dingdong-Inc/FreshRetailNet-50K",
-        "train_rows": int(train_rows),
-        "eval_rows": int(eval_rows),
-        "total_rows": int(stats["total_rows"]),
-        "n_cities": int(stats["n_cities"]),
-        "n_stores": int(stats["n_stores"]),
-        "n_products": int(stats["n_products"]),
-        "n_first_categories": int(stats["n_first_categories"]),
-        "n_second_categories": int(stats["n_second_categories"]),
-        "n_third_categories": int(stats["n_third_categories"]),
-        "n_time_series": int(train_df.select("store_id", "product_id").distinct().count()),
-        "date_range": f"{stats['min_date']} to {stats['max_date']}",
-        "stockout_day_rate_pct": round(float(stats["stockout_day_rate"]) * 100.0, 2),
-        "avg_stockout_hours_per_day": round(float(stats["avg_stockout_hours"]), 2),
-        "avg_sale_amount": round(float(stats["avg_sale_amount"]), 4),
-        "total_sale_volume": round(float(stats["total_sale_volume"]), 2),
-        "null_counts": {k: int(v) for k, v in null_counts.items()},
-        "pre_cleaning_anomalies": {k: int(v) for k, v in anomalies.items()},
+        "dataset": "Corporación Favorita Supermarket Sales (6 Relational Tables)",
+        "train_rows": int(n_train),
+        "future_rows": int(n_future),
+        "total_rows": int(n_train + n_future),
+        "n_cities": int(st_audit["n_cities"]),
+        "n_states": int(st_audit["n_states"]),
+        "n_stores": int(st_audit["n_stores"]),
+        "n_products": int(st_audit["n_products"]),
+        "n_time_series": int(st_audit["n_stores"] * st_audit["n_products"]),
+        "history_date_range": f"{st_audit['min_dt']} to {st_audit['max_dt']}",
+        "future_forecast_range": f"{fut_dates['fmin']} to {fut_dates['fmax']}",
+        "total_historical_units": round(float(st_audit["total_sales_units"]), 1),
+        "promo_rate_pct": round(float(st_audit["promo_rate"]) * 100.0, 2),
         "audit_seconds": round(time.time() - t0, 2),
     }
 
-    audit_path = METRICS_DIR / "dataset_audit.json"
-    with open(audit_path, "w", encoding="utf-8") as f:
+    with open(METRICS_DIR / "dataset_audit.json", "w", encoding="utf-8") as f:
         json.dump(audit, f, indent=2)
-    print(f"[AUDIT] {audit['total_rows']:,} rows | {audit['n_cities']} cities | "
-          f"{audit['n_stores']} stores | {audit['n_products']} SKUs | "
-          f"Stockout rate: {audit['stockout_day_rate_pct']}% ({audit['audit_seconds']}s)")
-    return audit
+    print(f"[AUDIT] {audit['total_rows']:,} rows | {audit['n_cities']} real cities | "
+          f"{audit['n_stores']} stores | {audit['n_products']} real product categories ({audit['audit_seconds']}s)")
 
-
-def compute_hourly_profile(train_df: DataFrame) -> tuple[list[float], list[float]]:
-    """Compute empirical hourly demand share (from non-stockout days) and stockout rate."""
-    # Non-stockout days give unbiased intraday demand distribution across hours 0..23
-    non_stockout = train_df.filter(F.col("stock_hour6_22_cnt") == 0)
-
-    hour_sale_exprs = [F.avg(F.col("hours_sale")[h]).alias(f"h_sale_{h}") for h in range(24)]
-    hour_oos_exprs = [F.avg(F.col("hours_stock_status")[h].cast("double")).alias(f"h_oos_{h}") for h in range(24)]
-
-    sale_row = non_stockout.agg(*hour_sale_exprs).collect()[0]
-    oos_row = train_df.agg(*hour_oos_exprs).collect()[0]
-
-    raw_hourly_sales = [max(float(sale_row[f"h_sale_{h}"] or 0.0), 0.0) for h in range(24)]
-    total_h = sum(raw_hourly_sales) or 1.0
-    hourly_shares = [v / total_h for v in raw_hourly_sales]
-    hourly_oos_rates = [float(oos_row[f"h_oos_{h}"] or 0.0) for h in range(24)]
-
-    # Save hourly profile CSV for visualization & dashboard
-    import pandas as pd
-
-    hourly_df = pd.DataFrame({
-        "hour": list(range(24)),
-        "avg_hourly_sale_in_stock": [round(v, 5) for v in raw_hourly_sales],
-        "demand_share_pct": [round(s * 100.0, 3) for s in hourly_shares],
-        "stockout_rate_pct": [round(r * 100.0, 2) for r in hourly_oos_rates],
-    })
-    hourly_df.to_csv(SPARK_ANALYTICS_DIR / "hourly_profile.csv", index=False)
-    print(f"[HOURLY] Saved intraday demand & stockout profile (peak hour: "
-          f"{int(hourly_df.loc[hourly_df['demand_share_pct'].idxmax(), 'hour']):02d}:00)")
-    return hourly_shares, hourly_oos_rates
-
-
-def clean_and_recover_latent_demand(
-    df: DataFrame,
-    hourly_shares: list[float],
-    p9995_cap: float,
-) -> DataFrame:
-    """Clean anomalies and compute Stockout-Aware Latent Demand using Spark SQL."""
-    # 1. Data Cleaning: parse date, deduplicate, clamp anomalies, winsorize extreme tail
-    cleaned = (
-        df.withColumn("dt", F.to_date(F.col("dt"), "yyyy-MM-dd"))
-        .dropDuplicates(["store_id", "product_id", "dt"])
-        .withColumn("sale_amount", F.greatest(F.col("sale_amount"), F.lit(0.0)))
-        .withColumn("sale_amount_clean", F.least(F.col("sale_amount"), F.lit(p9995_cap)))
-        .withColumn("discount", F.least(F.greatest(F.col("discount"), F.lit(0.0)), F.lit(1.0)))
-        .withColumn("discount_pct", F.round(F.lit(1.0) - F.col("discount"), 4))
-        .withColumn("stock_hour6_22_cnt", F.least(F.greatest(F.col("stock_hour6_22_cnt"), F.lit(0)), F.lit(16)))
-        .withColumn("is_stockout", F.when(F.col("stock_hour6_22_cnt") > 0, F.lit(1)).otherwise(F.lit(0)))
-        .withColumn("in_stock_ratio", (F.lit(16.0) - F.col("stock_hour6_22_cnt")) / F.lit(16.0))
+    # Combine train + future and join all 6 tables cleanly
+    combined = (
+        train_raw.select("id", "dt", "store_nbr", "family", "sales", "onpromotion", "split")
+        .unionByName(test_raw.select("id", "dt", "store_nbr", "family", "sales", "onpromotion", "split"))
+        .dropDuplicates(["dt", "store_nbr", "family"])
+        .join(F.broadcast(stores), on="store_nbr", how="left")
+        .join(F.broadcast(oil), on="dt", how="left")
+        .join(F.broadcast(nat_holidays), on="dt", how="left")
+        .join(F.broadcast(local_holidays), on=["dt", "city"], how="left")
+        .join(transactions, on=["dt", "store_nbr"], how="left")
+        .withColumn("is_national_holiday", F.coalesce(F.col("is_national_holiday"), F.lit(0)))
+        .withColumn("is_special_event", F.coalesce(F.col("is_special_event"), F.lit(0)))
+        .withColumn("is_local_holiday", F.coalesce(F.col("is_local_holiday"), F.lit(0)))
+        .withColumn("is_any_holiday", F.greatest(F.col("is_national_holiday"), F.col("is_local_holiday")))
+        .withColumn("is_promo", F.when(F.col("onpromotion") > 0, F.lit(1)).otherwise(F.lit(0)))
     )
 
-    # 2. Stockout-Aware Latent Demand Recovery using empirical hourly demand weights:
-    # observed_demand_share = sum_{h=0..23} (1 - hours_stock_status[h]) * w_h
-    share_terms = [
-        (F.lit(1.0) - F.col("hours_stock_status")[h].cast("double")) * F.lit(float(hourly_shares[h]))
-        for h in range(24)
-    ]
-    obs_share_expr = share_terms[0]
-    for term in share_terms[1:]:
-        obs_share_expr = obs_share_expr + term
-
-    cleaned = cleaned.withColumn("observed_demand_share", F.least(F.greatest(obs_share_expr, F.lit(0.0)), F.lit(1.0)))
-
-    # Recover censored demand on stockout days, bounded safely at 2.5x observed to avoid noise amplification
-    recovered_raw = F.when(
-        F.col("is_stockout") == 0,
-        F.col("sale_amount_clean"),
-    ).when(
-        (F.col("sale_amount_clean") > 0) & (F.col("observed_demand_share") >= 0.25),
-        F.least(
-            F.col("sale_amount_clean") / F.col("observed_demand_share"),
-            F.col("sale_amount_clean") * F.lit(2.5),
-            F.lit(p9995_cap),
-        ),
-    ).when(
-        (F.col("sale_amount_clean") > 0) & (F.col("observed_demand_share") < 0.25),
-        F.least(F.col("sale_amount_clean") * F.lit(2.5), F.lit(p9995_cap)),
-    ).otherwise(
-        # Full-day stockout with 0 sales -> temporarily null so we can fill with recent 7d non-stockout avg
-        F.lit(None).cast(DoubleType())
+    # Forward-fill oil price across weekend/future dates where oil table had no entry
+    w_dt_ff = Window.partitionBy("store_nbr", "family").orderBy("dt").rowsBetween(Window.unboundedPreceding, 0)
+    combined = combined.withColumn(
+        "oil_price",
+        F.coalesce(F.last("oil_price", ignorenulls=True).over(w_dt_ff), F.lit(48.0)),
     )
 
-    cleaned = cleaned.withColumn("recovered_demand_raw", recovered_raw)
-
-    # Fill full-day zero-sale stockouts using store-product historical 7-day rolling mean
-    w_fill = Window.partitionBy("store_id", "product_id").orderBy("dt").rowsBetween(-7, -1)
-    cleaned = (
-        cleaned.withColumn(
-            "recovered_demand",
-            F.coalesce(
-                F.col("recovered_demand_raw"),
-                F.avg("recovered_demand_raw").over(w_fill),
-                F.col("sale_amount_clean"),
-            ),
-        )
-        .withColumn("recovered_demand", F.greatest(F.col("recovered_demand"), F.col("sale_amount_clean")))
-        .withColumn("estimated_lost_demand", F.greatest(F.col("recovered_demand") - F.col("sale_amount_clean"), F.lit(0.0)))
-        .drop("recovered_demand_raw")
-    )
-    return cleaned
+    return combined, audit
 
 
-def build_distributed_features(df: DataFrame) -> DataFrame:
-    """Create lag, rolling, temporal, weather, promo, and hierarchical features in Spark."""
-    # 1. Temporal & Cyclical Encoding
-    df = (
-        df.withColumn("day_of_week", F.dayofweek("dt"))  # 1=Sun .. 7=Sat
-        .withColumn("day_of_month", F.dayofmonth("dt"))
-        .withColumn("month", F.month("dt"))
-        .withColumn("is_weekend", F.when(F.col("day_of_week").isin(1, 7), F.lit(1)).otherwise(F.lit(0)))
-        .withColumn("dow_sin", F.sin(F.lit(2.0 * math.pi) * F.col("day_of_week") / F.lit(7.0)))
-        .withColumn("dow_cos", F.cos(F.lit(2.0 * math.pi) * F.col("day_of_week") / F.lit(7.0)))
-    )
+def export_spark_sql_analytics(spark: SparkSession, df: DataFrame) -> None:
+    """Run Spark SQL business analytics across all 3M historical supermarket rows."""
+    hist = df.filter(F.col("split") == "train")
+    hist.createOrReplaceTempView("supermarket_sales")
 
-    # 2. Weather & Promo Domain Interactions
-    df = (
-        df.withColumn("is_rainy", F.when(F.col("precpt") > 1.0, F.lit(1)).otherwise(F.lit(0)))
-        .withColumn("heavy_rain", F.when(F.col("precpt") > 10.0, F.lit(1)).otherwise(F.lit(0)))
-        .withColumn("temp_humidity_idx", (F.col("avg_temperature") * F.col("avg_humidity")) / F.lit(100.0))
-        .withColumn("promo_x_weekend", F.col("activity_flag") * F.col("is_weekend"))
-        .withColumn("rain_x_weekend", F.col("is_rainy") * F.col("is_weekend"))
-        .withColumn("discount_x_holiday", F.col("discount_pct") * F.col("holiday_flag"))
-    )
-
-    # 3. Leakage-Free Z-Score Normalization of Weather Covariates (fit strictly on train)
-    weather_stats = (
-        df.filter(F.col("split") == "train")
-        .agg(
-            F.mean("avg_temperature").alias("t_mean"),
-            F.stddev("avg_temperature").alias("t_std"),
-            F.mean("avg_humidity").alias("h_mean"),
-            F.stddev("avg_humidity").alias("h_std"),
-            F.mean("precpt").alias("p_mean"),
-            F.stddev("precpt").alias("p_std"),
-            F.mean("avg_wind_level").alias("w_mean"),
-            F.stddev("avg_wind_level").alias("w_std"),
-        )
-        .collect()[0]
-    )
-
-    df = (
-        df.withColumn("temp_z", (F.col("avg_temperature") - F.lit(weather_stats["t_mean"])) / F.lit(weather_stats["t_std"] or 1.0))
-        .withColumn("humidity_z", (F.col("avg_humidity") - F.lit(weather_stats["h_mean"])) / F.lit(weather_stats["h_std"] or 1.0))
-        .withColumn("precpt_z", (F.col("precpt") - F.lit(weather_stats["p_mean"])) / F.lit(weather_stats["p_std"] or 1.0))
-        .withColumn("wind_z", (F.col("avg_wind_level") - F.lit(weather_stats["w_mean"])) / F.lit(weather_stats["w_std"] or 1.0))
-    )
-
-    # 4. Distributed Spark Window Lag & Rolling Features (strictly past days: no future leakage)
-    w_series = Window.partitionBy("store_id", "product_id").orderBy("dt")
-    w_roll_3 = w_series.rowsBetween(-3, -1)
-    w_roll_7 = w_series.rowsBetween(-7, -1)
-    w_roll_14 = w_series.rowsBetween(-14, -1)
-    w_roll_28 = w_series.rowsBetween(-28, -1)
-
-    df = (
-        df.withColumn("lag_1_sale", F.lag("sale_amount_clean", 1).over(w_series))
-        .withColumn("lag_2_sale", F.lag("sale_amount_clean", 2).over(w_series))
-        .withColumn("lag_7_sale", F.lag("sale_amount_clean", 7).over(w_series))
-        .withColumn("lag_14_sale", F.lag("sale_amount_clean", 14).over(w_series))
-        .withColumn("lag_1_demand", F.lag("recovered_demand", 1).over(w_series))
-        .withColumn("lag_2_demand", F.lag("recovered_demand", 2).over(w_series))
-        .withColumn("lag_7_demand", F.lag("recovered_demand", 7).over(w_series))
-        .withColumn("lag_14_demand", F.lag("recovered_demand", 14).over(w_series))
-        .withColumn("lag_1_stockout", F.lag("stock_hour6_22_cnt", 1).over(w_series))
-        .withColumn("lag_7_stockout", F.lag("stock_hour6_22_cnt", 7).over(w_series))
-        .withColumn("roll_mean_3d_demand", F.avg("recovered_demand").over(w_roll_3))
-        .withColumn("roll_mean_7d_demand", F.avg("recovered_demand").over(w_roll_7))
-        .withColumn("roll_std_7d_demand", F.coalesce(F.stddev("recovered_demand").over(w_roll_7), F.lit(0.0)))
-        .withColumn("roll_max_7d_demand", F.max("recovered_demand").over(w_roll_7))
-        .withColumn("roll_mean_14d_demand", F.avg("recovered_demand").over(w_roll_14))
-        .withColumn("roll_mean_28d_demand", F.avg("recovered_demand").over(w_roll_28))
-        .withColumn("roll_mean_7d_sale", F.avg("sale_amount_clean").over(w_roll_7))
-        .withColumn("roll_mean_14d_sale", F.avg("sale_amount_clean").over(w_roll_14))
-        .withColumn("roll_stockout_rate_7d", F.avg("is_stockout").over(w_roll_7))
-        .withColumn("roll_stockout_hrs_7d", F.avg("stock_hour6_22_cnt").over(w_roll_7))
-        .withColumn("roll_discount_7d", F.avg("discount_pct").over(w_roll_7))
-        .withColumn(
-            "demand_momentum_7v28",
-            F.col("roll_mean_7d_demand") / (F.col("roll_mean_28d_demand") + F.lit(0.05)),
-        )
-    )
-
-    # 5. Leakage-Free Hierarchical Target Statistics (computed strictly on train split)
-    train_only = df.filter(F.col("split") == "train")
-    city_enc = train_only.groupBy("city_id").agg(
-        F.avg("recovered_demand").alias("city_avg_demand"),
-        F.avg("is_stockout").alias("city_stockout_rate"),
-    )
-    store_enc = train_only.groupBy("store_id").agg(
-        F.avg("recovered_demand").alias("store_avg_demand"),
-        F.avg("is_stockout").alias("store_stockout_rate"),
-    )
-    prod_enc = train_only.groupBy("product_id").agg(
-        F.avg("recovered_demand").alias("product_avg_demand"),
-        F.avg("is_stockout").alias("product_stockout_rate"),
-    )
-    cat1_enc = train_only.groupBy("first_category_id").agg(
-        F.avg("recovered_demand").alias("cat1_avg_demand"),
-    )
-
-    df = (
-        df.join(F.broadcast(city_enc), on="city_id", how="left")
-        .join(F.broadcast(store_enc), on="store_id", how="left")
-        .join(F.broadcast(prod_enc), on="product_id", how="left")
-        .join(F.broadcast(cat1_enc), on="first_category_id", how="left")
-    )
-
-    # Drop the first 14 warm-up days in train where lag_14 is null; eval keeps 100% of its 350k rows
-    df = df.filter((F.col("split") == "eval") | F.col("lag_14_demand").isNotNull())
-
-    # Fill any edge-case nulls in rolling features with hierarchical fallback
-    fallback_cols = [
-        "lag_1_sale", "lag_2_sale", "lag_7_sale", "lag_14_sale",
-        "lag_1_demand", "lag_2_demand", "lag_7_demand", "lag_14_demand",
-        "roll_mean_3d_demand", "roll_mean_7d_demand", "roll_mean_14d_demand",
-        "roll_mean_28d_demand", "roll_mean_7d_sale", "roll_mean_14d_sale",
-    ]
-    for col_name in fallback_cols:
-        df = df.withColumn(col_name, F.coalesce(F.col(col_name), F.col("product_avg_demand"), F.lit(0.5)))
-
-    zero_fill_cols = [
-        "lag_1_stockout", "lag_7_stockout", "roll_std_7d_demand",
-        "roll_max_7d_demand", "roll_stockout_rate_7d", "roll_stockout_hrs_7d",
-        "roll_discount_7d", "demand_momentum_7v28",
-    ]
-    for col_name in zero_fill_cols:
-        df = df.withColumn(col_name, F.coalesce(F.col(col_name), F.lit(0.0)))
-
-    return df
-
-
-def export_spark_sql_analytics(spark: SparkSession, cleaned_df: DataFrame) -> None:
-    """Run Spark SQL analytical queries across 4.85M rows and export summaries."""
-    cleaned_df.createOrReplaceTempView("fresh_retail")
-
-    # 1. Multi-City Summary
-    city_summary = spark.sql("""
+    # 1. City Summary (22 Real Cities)
+    city_df = spark.sql("""
         SELECT
-            city_id,
+            city,
+            FIRST(state) AS state,
+            COUNT(DISTINCT store_nbr) AS n_stores,
             COUNT(*) AS total_records,
-            COUNT(DISTINCT store_id) AS n_stores,
-            COUNT(DISTINCT product_id) AS n_products,
-            ROUND(SUM(sale_amount_clean), 2) AS total_observed_sales,
-            ROUND(SUM(recovered_demand), 2) AS total_recovered_demand,
-            ROUND(SUM(estimated_lost_demand), 2) AS total_lost_demand,
-            ROUND(100.0 * SUM(estimated_lost_demand) / NULLIF(SUM(recovered_demand), 0), 2) AS lost_demand_pct,
-            ROUND(100.0 * AVG(is_stockout), 2) AS stockout_day_rate_pct,
-            ROUND(AVG(stock_hour6_22_cnt), 2) AS avg_stockout_hours,
-            ROUND(AVG(discount_pct) * 100.0, 2) AS avg_discount_pct,
-            ROUND(AVG(avg_temperature), 2) AS avg_temperature,
-            ROUND(AVG(precpt), 2) AS avg_precpt
-        FROM fresh_retail
-        GROUP BY city_id
-        ORDER BY total_recovered_demand DESC
+            ROUND(SUM(sales), 1) AS total_sales_units,
+            ROUND(AVG(sales), 2) AS avg_daily_sales_per_sku,
+            ROUND(100.0 * AVG(is_promo), 2) AS promo_rate_pct
+        FROM supermarket_sales
+        GROUP BY city
+        ORDER BY total_sales_units DESC
     """).toPandas()
-    city_summary.to_csv(SPARK_ANALYTICS_DIR / "city_summary.csv", index=False)
+    city_df.to_csv(SPARK_ANALYTICS_DIR / "city_summary.csv", index=False)
 
-    # 2. First Category Summary
-    cat_summary = spark.sql("""
+    # 2. Product Category Summary (33 Real Named Categories)
+    prod_df = spark.sql("""
         SELECT
-            first_category_id,
+            family,
             COUNT(*) AS total_records,
-            COUNT(DISTINCT product_id) AS n_products,
-            ROUND(AVG(sale_amount_clean), 4) AS avg_observed_sales,
-            ROUND(AVG(recovered_demand), 4) AS avg_recovered_demand,
-            ROUND(SUM(estimated_lost_demand), 2) AS total_lost_demand,
-            ROUND(100.0 * SUM(estimated_lost_demand) / NULLIF(SUM(recovered_demand), 0), 2) AS lost_demand_pct,
-            ROUND(100.0 * AVG(is_stockout), 2) AS stockout_day_rate_pct,
-            ROUND(AVG(discount_pct) * 100.0, 2) AS avg_discount_pct
-        FROM fresh_retail
-        GROUP BY first_category_id
-        ORDER BY avg_recovered_demand DESC
+            ROUND(SUM(sales), 1) AS total_sales_units,
+            ROUND(AVG(sales), 2) AS avg_daily_sales_per_store,
+            ROUND(100.0 * AVG(is_promo), 2) AS promo_rate_pct,
+            ROUND(AVG(CASE WHEN is_promo = 1 THEN sales END), 2) AS avg_sales_promo,
+            ROUND(AVG(CASE WHEN is_promo = 0 THEN sales END), 2) AS avg_sales_regular,
+            ROUND(AVG(CASE WHEN dayofweek(dt) IN (1, 7) THEN sales END), 2) AS avg_sales_weekend,
+            ROUND(AVG(CASE WHEN dayofweek(dt) NOT IN (1, 7) THEN sales END), 2) AS avg_sales_weekday
+        FROM supermarket_sales
+        GROUP BY family
+        ORDER BY total_sales_units DESC
     """).toPandas()
-    cat_summary.to_csv(SPARK_ANALYTICS_DIR / "category_summary.csv", index=False)
+    prod_df["product_name_id"] = prod_df["family"].map(lambda x: PRODUCT_LABELS_ID.get(x, x))
+    prod_df["weekend_lift_pct"] = (
+        (prod_df["avg_sales_weekend"] - prod_df["avg_sales_weekday"]) / (prod_df["avg_sales_weekday"] + 1e-6) * 100.0
+    ).round(1)
+    prod_df.to_csv(SPARK_ANALYTICS_DIR / "product_summary.csv", index=False)
 
-    # 3. Daily Trend (Observed vs Recovered Demand)
-    daily_trend = spark.sql("""
+    # 3. Monthly Sales Trend (2013–2017)
+    monthly_df = spark.sql("""
         SELECT
-            dt,
-            FIRST(split) AS split,
+            DATE_FORMAT(dt, 'yyyy-MM') AS year_month,
             COUNT(*) AS n_records,
-            ROUND(SUM(sale_amount_clean), 2) AS total_observed_sales,
-            ROUND(SUM(recovered_demand), 2) AS total_recovered_demand,
-            ROUND(SUM(estimated_lost_demand), 2) AS total_lost_demand,
-            ROUND(100.0 * AVG(is_stockout), 2) AS stockout_day_rate_pct,
-            ROUND(AVG(holiday_flag), 2) AS holiday_flag,
-            ROUND(AVG(activity_flag) * 100.0, 2) AS promo_active_pct,
-            ROUND(AVG(avg_temperature), 2) AS avg_temperature,
-            ROUND(AVG(precpt), 2) AS avg_precpt
-        FROM fresh_retail
-        GROUP BY dt
-        ORDER BY dt
+            ROUND(SUM(sales), 1) AS total_sales_units,
+            ROUND(AVG(oil_price), 2) AS avg_oil_price,
+            ROUND(100.0 * AVG(is_promo), 2) AS promo_rate_pct
+        FROM supermarket_sales
+        GROUP BY 1
+        ORDER BY 1
     """).toPandas()
-    daily_trend.to_csv(SPARK_ANALYTICS_DIR / "daily_trend.csv", index=False)
+    monthly_df.to_csv(SPARK_ANALYTICS_DIR / "monthly_trend.csv", index=False)
 
-    # 4. Stockout Severity Impact
-    stockout_severity = spark.sql("""
+    # 4. Day-of-Week & Payday Pattern (Supermarket Shopping Habits)
+    dow_df = spark.sql("""
+        SELECT
+            dayofweek(dt) AS dow_num,
+            CASE dayofweek(dt)
+                WHEN 1 THEN 'Minggu'
+                WHEN 2 THEN 'Senin'
+                WHEN 3 THEN 'Selasa'
+                WHEN 4 THEN 'Rabu'
+                WHEN 5 THEN 'Kamis'
+                WHEN 6 THEN 'Jumat'
+                WHEN 7 THEN 'Sabtu'
+            END AS day_name,
+            ROUND(AVG(sales), 2) AS avg_sales_per_sku,
+            ROUND(SUM(sales) / COUNT(DISTINCT dt), 1) AS avg_daily_total_units
+        FROM supermarket_sales
+        GROUP BY 1, 2
+        ORDER BY 1
+    """).toPandas()
+    dow_df.to_csv(SPARK_ANALYTICS_DIR / "dow_pattern.csv", index=False)
+
+    # 5. Payday & Holiday Demand Lift
+    event_df = spark.sql("""
         SELECT
             CASE
-                WHEN stock_hour6_22_cnt = 0 THEN '0h (In-Stock)'
-                WHEN stock_hour6_22_cnt BETWEEN 1 AND 4 THEN '1-4h (Mild OOS)'
-                WHEN stock_hour6_22_cnt BETWEEN 5 AND 8 THEN '5-8h (Moderate OOS)'
-                WHEN stock_hour6_22_cnt BETWEEN 9 AND 12 THEN '9-12h (Severe OOS)'
-                ELSE '13-16h (Critical OOS)'
-            END AS stockout_bucket,
+                WHEN is_any_holiday = 1 THEN 'Hari Libur Nasional/Daerah'
+                WHEN dayofmonth(dt) IN (1, 15, 16, 30, 31) THEN 'Tanggal Gajian (Payday)'
+                WHEN dayofweek(dt) IN (1, 7) THEN 'Akhir Pekan Biasa'
+                ELSE 'Hari Kerja Biasa'
+            END AS day_category,
             COUNT(*) AS n_records,
-            ROUND(AVG(sale_amount_clean), 4) AS avg_observed_sales,
-            ROUND(AVG(recovered_demand), 4) AS avg_recovered_demand,
-            ROUND(AVG(estimated_lost_demand), 4) AS avg_lost_demand
-        FROM fresh_retail
+            ROUND(AVG(sales), 2) AS avg_sales_per_sku,
+            ROUND(100.0 * AVG(is_promo), 2) AS promo_rate_pct
+        FROM supermarket_sales
         GROUP BY 1
-        ORDER BY MIN(stock_hour6_22_cnt)
+        ORDER BY avg_sales_per_sku DESC
     """).toPandas()
-    stockout_severity.to_csv(SPARK_ANALYTICS_DIR / "stockout_severity.csv", index=False)
-
-    # 5. Weather & Promotion Sensitivity
-    weather_promo = spark.sql("""
-        SELECT
-            CASE WHEN precpt > 5.0 THEN 'Heavy Rain (>5mm)'
-                 WHEN precpt > 0.5 THEN 'Light Rain (0.5-5mm)'
-                 ELSE 'Dry (<0.5mm)' END AS weather_regime,
-            CASE WHEN activity_flag = 1 THEN 'Promo Active' ELSE 'Regular Price' END AS promo_status,
-            CASE WHEN holiday_flag = 1 THEN 'Holiday/Weekend' ELSE 'Weekday' END AS day_type,
-            COUNT(*) AS n_records,
-            ROUND(AVG(sale_amount_clean), 4) AS avg_observed_sales,
-            ROUND(AVG(recovered_demand), 4) AS avg_recovered_demand,
-            ROUND(100.0 * AVG(is_stockout), 2) AS stockout_day_rate_pct
-        FROM fresh_retail
-        GROUP BY 1, 2, 3
-        ORDER BY 1, 2, 3
-    """).toPandas()
-    weather_promo.to_csv(SPARK_ANALYTICS_DIR / "weather_promo_impact.csv", index=False)
+    event_df.to_csv(SPARK_ANALYTICS_DIR / "calendar_impact.csv", index=False)
 
     print(f"[ANALYTICS] Exported 5 Spark SQL analytical summaries to {SPARK_ANALYTICS_DIR}")
 
 
+def build_16day_safe_features(df: DataFrame) -> DataFrame:
+    """Build 16-day-ahead leakage-free features via Spark Window functions.
+
+    Every historical lag/rolling feature starts at t-16 or earlier so the exact same
+    feature pipeline seamlessly forecasts TRUE future dates (test.csv: 2017-08-16..31).
+    """
+    # Filter to recent 2.5+ years (2015-01-01 onwards) for clean, modern training stability
+    # while keeping 60 days of warmup before 2015-03-01
+    df = df.filter(F.col("dt") >= F.lit("2015-01-01"))
+
+    # 1. Temporal, Cyclical, & Supermarket Payday Features
+    df = (
+        df.withColumn("year", F.year("dt"))
+        .withColumn("month", F.month("dt"))
+        .withColumn("day_of_month", F.dayofmonth("dt"))
+        .withColumn("day_of_week", F.dayofweek("dt"))  # 1=Sun .. 7=Sat
+        .withColumn("is_weekend", F.when(F.col("day_of_week").isin(1, 7), F.lit(1)).otherwise(F.lit(0)))
+        .withColumn("is_payday", F.when(F.col("day_of_month").isin(1, 15, 16, 30, 31), F.lit(1)).otherwise(F.lit(0)))
+        .withColumn("dow_sin", F.sin(F.lit(2.0 * math.pi) * F.col("day_of_week") / F.lit(7.0)))
+        .withColumn("dow_cos", F.cos(F.lit(2.0 * math.pi) * F.col("day_of_week") / F.lit(7.0)))
+        .withColumn("month_sin", F.sin(F.lit(2.0 * math.pi) * F.col("month") / F.lit(12.0)))
+        .withColumn("month_cos", F.cos(F.lit(2.0 * math.pi) * F.col("month") / F.lit(12.0)))
+        .withColumn("promo_x_weekend", F.col("onpromotion") * F.col("is_weekend"))
+        .withColumn("promo_x_holiday", F.col("onpromotion") * F.col("is_any_holiday"))
+        .withColumn("log_onpromotion", F.log1p(F.col("onpromotion")))
+    )
+
+    # 2. Encode string categorical columns cleanly into integer IDs (deterministic)
+    for str_col, id_col in [("family", "family_id"), ("city", "city_id"), ("state", "state_id"), ("store_type", "store_type_id")]:
+        w_enc = Window.orderBy(str_col)
+        mapping = df.select(str_col).distinct().withColumn(id_col, F.dense_rank().over(w_enc) - F.lit(1))
+        df = df.join(F.broadcast(mapping), on=str_col, how="left")
+
+    # 3. Leakage-free Oil Z-Score Normalization (fit strictly on train < 2017-07-31)
+    oil_stats = (
+        df.filter(F.col("dt") < F.lit("2017-07-31"))
+        .agg(F.mean("oil_price").alias("m"), F.stddev("oil_price").alias("s"))
+        .collect()[0]
+    )
+    df = df.withColumn("oil_z", (F.col("oil_price") - F.lit(oil_stats["m"])) / F.lit(oil_stats["s"] or 1.0))
+
+    # 4. Distributed Spark Window Lag & Rolling Features (strictly >= 16 days prior!)
+    w_s = Window.partitionBy("store_nbr", "family").orderBy("dt")
+    w_14 = w_s.rowsBetween(-29, -16)   # 14-day window ending 16 days ago
+    w_28 = w_s.rowsBetween(-43, -16)   # 28-day window ending 16 days ago
+    w_56 = w_s.rowsBetween(-71, -16)   # 56-day window ending 16 days ago
+    w_promo_7 = w_s.rowsBetween(-7, 0) # Promo schedule is known in advance for future dates!
+
+    df = (
+        df.withColumn("lag_16_sales", F.lag("sales", 16).over(w_s))
+        .withColumn("lag_21_sales", F.lag("sales", 21).over(w_s))
+        .withColumn("lag_28_sales", F.lag("sales", 28).over(w_s))
+        .withColumn("lag_35_sales", F.lag("sales", 35).over(w_s))
+        .withColumn("lag_42_sales", F.lag("sales", 42).over(w_s))
+        .withColumn("lag_56_sales", F.lag("sales", 56).over(w_s))
+        .withColumn("same_dow_4w_avg", (
+            F.coalesce(F.col("lag_21_sales"), F.lit(0.0))
+            + F.coalesce(F.col("lag_28_sales"), F.lit(0.0))
+            + F.coalesce(F.col("lag_35_sales"), F.lit(0.0))
+            + F.coalesce(F.col("lag_42_sales"), F.lit(0.0))
+        ) / F.lit(4.0))
+        .withColumn("roll_mean_14d_sales", F.avg("sales").over(w_14))
+        .withColumn("roll_std_14d_sales", F.coalesce(F.stddev("sales").over(w_14), F.lit(0.0)))
+        .withColumn("roll_mean_28d_sales", F.avg("sales").over(w_28))
+        .withColumn("roll_std_28d_sales", F.coalesce(F.stddev("sales").over(w_28), F.lit(0.0)))
+        .withColumn("roll_max_28d_sales", F.max("sales").over(w_28))
+        .withColumn("roll_mean_56d_sales", F.avg("sales").over(w_56))
+        .withColumn("sales_momentum_14v56", F.col("roll_mean_14d_sales") / (F.col("roll_mean_56d_sales") + F.lit(1.0)))
+        .withColumn("roll_mean_7d_promo", F.avg("onpromotion").over(w_promo_7))
+        .withColumn("lag_16_transactions", F.lag("store_transactions", 16).over(w_s))
+        .withColumn("roll_mean_28d_transactions", F.avg("store_transactions").over(w_28))
+    )
+
+    # 5. Leakage-Free Hierarchical Encodings (strictly on train < 2017-07-31)
+    tr_only = df.filter(F.col("dt") < F.lit("2017-07-31"))
+    fam_enc = tr_only.groupBy("family").agg(F.avg("sales").alias("family_avg_sales"))
+    store_enc = tr_only.groupBy("store_nbr").agg(F.avg("sales").alias("store_avg_sales"))
+    city_enc = tr_only.groupBy("city").agg(F.avg("sales").alias("city_avg_sales"))
+    sf_enc = tr_only.groupBy("store_nbr", "family").agg(F.avg("sales").alias("store_family_avg_sales"))
+
+    df = (
+        df.join(F.broadcast(fam_enc), on="family", how="left")
+        .join(F.broadcast(store_enc), on="store_nbr", how="left")
+        .join(F.broadcast(city_enc), on="city", how="left")
+        .join(F.broadcast(sf_enc), on=["store_nbr", "family"], how="left")
+    )
+
+    # Drop 56-day warmup period from start of 2015
+    df = df.filter((F.col("split") == "future") | (F.col("dt") >= F.lit("2015-03-01")))
+
+    # Fill any edge-case nulls safely
+    fill_zero = [
+        "lag_16_sales", "lag_21_sales", "lag_28_sales", "lag_35_sales", "lag_42_sales", "lag_56_sales",
+        "same_dow_4w_avg", "roll_mean_14d_sales", "roll_std_14d_sales", "roll_mean_28d_sales",
+        "roll_std_28d_sales", "roll_max_28d_sales", "roll_mean_56d_sales", "sales_momentum_14v56",
+        "roll_mean_7d_promo", "lag_16_transactions", "roll_mean_28d_transactions",
+        "family_avg_sales", "store_avg_sales", "city_avg_sales", "store_family_avg_sales",
+    ]
+    for c in fill_zero:
+        df = df.withColumn(c, F.coalesce(F.col(c), F.lit(0.0)))
+
+    return df.drop("store_transactions")
+
+
 def run_spark_etl() -> dict:
-    """Execute full Big Data Spark ETL pipeline."""
+    """Execute complete 6-table Apache Spark ETL pipeline."""
     t_start = time.time()
     spark = create_spark_session()
-
     try:
-        print(f"[INGEST] Reading raw Parquet files via Apache Spark...")
-        train_raw = spark.read.parquet(str(RAW_TRAIN_PATH)).withColumn("split", F.lit("train"))
-        eval_raw = spark.read.parquet(str(RAW_EVAL_PATH)).withColumn("split", F.lit("eval"))
+        combined, audit = load_and_join_tables(spark)
+        export_spark_sql_analytics(spark, combined)
 
-        # 1. Audit full 4.85M rows
-        audit = audit_raw_datasets(train_raw.drop("split"), eval_raw.drop("split"))
+        featured = build_16day_safe_features(combined)
 
-        # 2. Compute empirical intraday demand share on train
-        hourly_shares, _ = compute_hourly_profile(train_raw)
+        # Temporal Split:
+        # Train  : 2015-03-01 -> 2017-07-30
+        # Val/Eval (16 days out-of-sample): 2017-07-31 -> 2017-08-15 (28,512 rows)
+        # Future (16 days TRUE future)    : 2017-08-16 -> 2017-08-31 (28,512 rows)
+        train_df = featured.filter((F.col("split") == "train") & (F.col("dt") < F.lit("2017-07-31"))).drop("split")
+        val_df = featured.filter((F.col("split") == "train") & (F.col("dt") >= F.lit("2017-07-31"))).drop("split")
+        future_df = featured.filter(F.col("split") == "future").drop("split")
 
-        # 3. Compute 99.95th percentile winsorization cap strictly on train
-        p9995_cap = float(train_raw.approxQuantile("sale_amount", [0.9995], 0.001)[0])
-        print(f"[CLEAN] Winsorization cap (p99.95 on train): {p9995_cap:.2f}")
+        print("[WRITE] Saving Spark Parquet feature stores (train, val, future)...")
+        train_df.repartition(16).write.mode("overwrite").parquet(str(SPARK_TRAIN_FEATURES_PATH))
+        val_df.repartition(2).write.mode("overwrite").parquet(str(SPARK_VAL_FEATURES_PATH))
+        future_df.repartition(2).write.mode("overwrite").parquet(str(SPARK_FUTURE_FEATURES_PATH))
 
-        # 4. Clean & recover stockout-aware latent demand
-        combined = train_raw.unionByName(eval_raw)
-        cleaned = clean_and_recover_latent_demand(combined, hourly_shares, p9995_cap)
-
-        # 5. Export Spark SQL Analytics (across all 4.85M rows)
-        export_spark_sql_analytics(spark, cleaned)
-
-        # 6. Distributed Feature Engineering (drop heavy 24-element arrays after recovery)
-        tabular = cleaned.drop("hours_sale", "hours_stock_status")
-        featured = build_distributed_features(tabular)
-
-        train_feat = featured.filter(F.col("split") == "train").drop("split")
-        eval_feat = featured.filter(F.col("split") == "eval").drop("split")
-
-        print(f"[WRITE] Writing Spark Parquet feature stores...")
-        train_feat.repartition(16).write.mode("overwrite").parquet(str(SPARK_CLEANED_TRAIN_PATH))
-        eval_feat.repartition(4).write.mode("overwrite").parquet(str(SPARK_CLEANED_EVAL_PATH))
-
-        n_train_out = spark.read.parquet(str(SPARK_CLEANED_TRAIN_PATH)).count()
-        n_eval_out = spark.read.parquet(str(SPARK_CLEANED_EVAL_PATH)).count()
-        n_cols = len(train_feat.columns)
+        n_tr = spark.read.parquet(str(SPARK_TRAIN_FEATURES_PATH)).count()
+        n_va = spark.read.parquet(str(SPARK_VAL_FEATURES_PATH)).count()
+        n_fu = spark.read.parquet(str(SPARK_FUTURE_FEATURES_PATH)).count()
+        n_cols = len(train_df.columns)
         elapsed = round(time.time() - t_start, 2)
 
         etl_summary = {
-            "train_feature_rows": int(n_train_out),
-            "eval_feature_rows": int(n_eval_out),
-            "total_features_columns": int(n_cols),
-            "winsorization_cap_p9995": round(p9995_cap, 4),
+            "train_feature_rows": int(n_tr),
+            "val_16d_rows": int(n_va),
+            "future_16d_rows": int(n_fu),
+            "total_feature_columns": int(n_cols),
+            "val_date_range": "2017-07-31 to 2017-08-15",
+            "future_date_range": "2017-08-16 to 2017-08-31",
             "etl_runtime_seconds": elapsed,
         }
         with open(METRICS_DIR / "etl_summary.json", "w", encoding="utf-8") as f:
             json.dump(etl_summary, f, indent=2)
 
-        print(f"[SUCCESS] Spark ETL completed in {elapsed}s! "
-              f"Train: {n_train_out:,} rows | Eval: {n_eval_out:,} rows | Cols: {n_cols}")
+        print(f"[SUCCESS] Spark ETL done in {elapsed}s | Train: {n_tr:,} | Val(16d): {n_va:,} | Future(16d): {n_fu:,} | Cols: {n_cols}")
         return etl_summary
     finally:
         spark.stop()

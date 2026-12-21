@@ -1,4 +1,4 @@
-"""End-to-end orchestrator to reproduce the entire StockLens-Spark Big Data & AI pipeline."""
+"""End-to-end orchestrator for StockLens-Spark (Multi-Region Supermarket Demand Forecasting)."""
 
 from __future__ import annotations
 
@@ -9,7 +9,7 @@ from pathlib import Path
 ROOT_DIR = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT_DIR))
 
-from scripts.download_data import download_fresh_retail_net
+from scripts.download_data import download_supermarket_dataset
 from src.config import METRICS_DIR, SPARK_ANALYTICS_DIR
 from src.etl.spark_pipeline import run_spark_etl
 from src.models.train_ml_dl import run_training_benchmark
@@ -18,7 +18,6 @@ from src.visualization.generate_charts import generate_all_charts
 
 
 def sync_analytics_for_dashboard() -> None:
-    """Copy compact Spark SQL analytical CSVs into reports/metrics/analytics for Git reproducibility."""
     dest = METRICS_DIR / "analytics"
     dest.mkdir(parents=True, exist_ok=True)
     for csv_file in SPARK_ANALYTICS_DIR.glob("*.csv"):
@@ -26,14 +25,14 @@ def sync_analytics_for_dashboard() -> None:
 
 
 def main() -> None:
-    print("=" * 72)
-    print("  StockLens-Spark: End-to-End Big Data & AI Demand Forecasting Pipeline")
-    print("=" * 72)
+    print("=" * 74)
+    print("  StockLens-Spark: Multi-Region Supermarket Demand Forecasting Pipeline")
+    print("=" * 74)
 
-    print("\n[STEP 1/5] Downloading FreshRetailNet-50K dataset...")
-    download_fresh_retail_net()
+    print("\n[STEP 1/5] Downloading 6-table Supermarket dataset (3M+ rows)...")
+    download_supermarket_dataset()
 
-    print("\n[STEP 2/5] Running Apache Spark (PySpark) ETL & Feature Engineering...")
+    print("\n[STEP 2/5] Running Apache Spark (PySpark) 6-table ETL & Feature Store...")
     run_spark_etl()
     sync_analytics_for_dashboard()
 
@@ -43,10 +42,10 @@ def main() -> None:
     print("\n[STEP 4/5] Training LightGBM, XGBoost, PyTorch DeepNet & Hybrid Ensemble...")
     run_training_benchmark()
 
-    print("\n[STEP 5/5] Generating Publication-Quality Figures...")
+    print("\n[STEP 5/5] Generating 8 Publication-Quality Supermarket Figures...")
     generate_all_charts()
 
-    print("\n[DONE] Pipeline complete! Launch dashboard via: streamlit run dashboard/app.py")
+    print("\n[DONE] Pipeline complete! Launch dashboard: streamlit run dashboard/app.py")
 
 
 if __name__ == "__main__":

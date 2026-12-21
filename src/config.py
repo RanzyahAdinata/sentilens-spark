@@ -1,4 +1,4 @@
-"""Central configuration for StockLens-Spark project."""
+"""Central configuration for StockLens-Spark (Multi-Region Supermarket Demand Forecasting)."""
 
 from pathlib import Path
 import os
@@ -16,14 +16,21 @@ MODELS_DIR = ROOT_DIR / "models_artifacts"
 for _dir in [RAW_DATA_DIR, PROCESSED_DATA_DIR, FIGURES_DIR, METRICS_DIR, MODELS_DIR]:
     _dir.mkdir(parents=True, exist_ok=True)
 
-# Dataset Source (Hugging Face: FreshRetailNet-50K)
-HF_REPO_ID = "Dingdong-Inc/FreshRetailNet-50K"
-RAW_TRAIN_PATH = RAW_DATA_DIR / "train.parquet"
-RAW_EVAL_PATH = RAW_DATA_DIR / "eval.parquet"
+# Dataset Source (Hugging Face: Corporación Favorita Store Sales — 3M+ Rows, Real Cities & Products)
+HF_REPO_ID = "t4tiana/store-sales-time-series-forecasting"
+RAW_FILES = [
+    "train.csv",
+    "test.csv",
+    "stores.csv",
+    "oil.csv",
+    "holidays_events.csv",
+    "transactions.csv",
+]
 
-# Processed Parquet Outputs (Spark Feature Store)
-SPARK_CLEANED_TRAIN_PATH = PROCESSED_DATA_DIR / "train_features.parquet"
-SPARK_CLEANED_EVAL_PATH = PROCESSED_DATA_DIR / "eval_features.parquet"
+# Processed Parquet Outputs (Apache Spark Feature Store)
+SPARK_TRAIN_FEATURES_PATH = PROCESSED_DATA_DIR / "train_features.parquet"
+SPARK_VAL_FEATURES_PATH = PROCESSED_DATA_DIR / "val_features.parquet"
+SPARK_FUTURE_FEATURES_PATH = PROCESSED_DATA_DIR / "future_features.parquet"
 SPARK_ANALYTICS_DIR = PROCESSED_DATA_DIR / "analytics"
 SPARK_ANALYTICS_DIR.mkdir(parents=True, exist_ok=True)
 
@@ -50,7 +57,49 @@ def configure_java_home() -> str | None:
 # Modeling Configuration
 RANDOM_SEED = 42
 
-# Business Context Parameters (Supermarket & Modern Retail Simulation)
-# Unit economics in USD-equivalent or normalized units for perishable fresh produce
-AVG_UNIT_MARGIN_IDR = 6500.0       # Average gross margin per fresh SKU unit (Rp 6.500)
-AVG_UNIT_WASTE_COST_IDR = 11000.0  # Average cost of spoiled/unsold perishable unit (Rp 11.000)
+# Supermarket Unit Economics (Rupiah simulation for Indonesian modern retail context)
+AVG_UNIT_MARGIN_IDR = 5500.0       # Rata-rata keuntungan bersih per unit produk terjual (Rp 5.500)
+AVG_UNIT_OVERSTOCK_COST_IDR = 8500.0  # Rata-rata biaya simpan / penyusutan / barang tak terjual (Rp 8.500)
+
+# Human-friendly Indonesian labels for the 33 real Supermarket Product Categories
+PRODUCT_LABELS_ID: dict[str, str] = {
+    "GROCERY I": "Bahan Pokok / Sembako",
+    "BEVERAGES": "Minuman Kemasan",
+    "PRODUCE": "Sayur & Buah Segar",
+    "CLEANING": "Perlengkapan Kebersihan",
+    "DAIRY": "Susu & Produk Olahan",
+    "BREAD/BAKERY": "Roti & Kue Segar",
+    "POULTRY": "Daging Ayam & Unggas",
+    "MEATS": "Daging Sapi & Segar",
+    "PERSONAL CARE": "Perawatan Diri",
+    "DELI": "Makanan Siap Saji (Deli)",
+    "HOME CARE": "Perawatan Rumah",
+    "EGGS": "Telur Segar",
+    "FROZEN FOODS": "Makanan Beku",
+    "PREPARED FOODS": "Makanan Matang",
+    "LIQUOR,WINE,BEER": "Minuman Khusus",
+    "SEAFOOD": "Ikan & Seafood Segar",
+    "GROCERY II": "Bahan Makanan Tambahan",
+    "HOME AND KITCHEN I": "Peralatan Dapur I",
+    "HOME AND KITCHEN II": "Peralatan Dapur II",
+    "CELEBRATION": "Perlengkapan Pesta",
+    "LINGERIE": "Pakaian Dalam",
+    "LADIESWEAR": "Pakaian Wanita",
+    "PLAYERS AND ELECTRONICS": "Elektronik Ringan",
+    "AUTOMOTIVE": "Otomotif",
+    "LAWN AND GARDEN": "Taman & Pekarangan",
+    "PET SUPPLIES": "Kebutuhan Hewan Peliharaan",
+    "BEAUTY": "Kecantikan & Kosmetik",
+    "SCHOOL AND OFFICE SUPPLIES": "Alat Tulis & Kantor",
+    "MAGAZINES": "Majalah & Bacaan",
+    "HARDWARE": "Perkakas",
+    "HOME APPLIANCES": "Peralatan Rumah Tangga",
+    "BABY CARE": "Kebutuhan Bayi",
+    "BOOKS": "Buku",
+}
+
+
+def format_product_name(family: str) -> str:
+    """Return human-friendly Indonesian + original category name."""
+    indo = PRODUCT_LABELS_ID.get(family)
+    return f"{indo} ({family})" if indo else family

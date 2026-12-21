@@ -1,0 +1,727 @@
+city,state,family,product_name_id,n_stores,future_16d_forecast,promo_items,prev_16d_actual,change_pct
+Ambato,Tungurahua,AUTOMOTIVE,Otomotif,2,173.6,0.0,246.0,-29.3
+Ambato,Tungurahua,BABY CARE,Kebutuhan Bayi,2,0.5,0.0,0.0,48.0
+Ambato,Tungurahua,BEAUTY,Kecantikan & Kosmetik,2,215.6,38.0,285.0,-24.3
+Ambato,Tungurahua,BEVERAGES,Minuman Kemasan,2,95596.6,741.0,91893.0,4.0
+Ambato,Tungurahua,BOOKS,Buku,2,2.2,0.0,2.0,8.3
+Ambato,Tungurahua,BREAD/BAKERY,Roti & Kue Segar,2,13757.1,336.0,13874.0,-0.8
+Ambato,Tungurahua,CELEBRATION,Perlengkapan Pesta,2,650.2,0.0,701.0,-7.2
+Ambato,Tungurahua,CLEANING,Perlengkapan Kebersihan,2,35896.8,340.0,34933.0,2.8
+Ambato,Tungurahua,DAIRY,Susu & Produk Olahan,2,24961.9,532.0,25369.0,-1.6
+Ambato,Tungurahua,DELI,Makanan Siap Saji (Deli),2,9631.2,483.0,9639.6,-0.1
+Ambato,Tungurahua,EGGS,Telur Segar,2,2407.8,88.0,2574.0,-6.5
+Ambato,Tungurahua,FROZEN FOODS,Makanan Beku,2,3386.7,6.0,3599.1,-5.9
+Ambato,Tungurahua,GROCERY I,Bahan Pokok / Sembako,2,139318.9,1492.0,141117.0,-1.3
+Ambato,Tungurahua,GROCERY II,Bahan Makanan Tambahan,2,1593.4,0.0,1568.0,1.6
+Ambato,Tungurahua,HARDWARE,Perkakas,2,24.3,0.0,34.0,-27.8
+Ambato,Tungurahua,HOME AND KITCHEN I,Peralatan Dapur I,2,917.8,17.0,1218.0,-24.6
+Ambato,Tungurahua,HOME AND KITCHEN II,Peralatan Dapur II,2,879.3,61.0,914.0,-3.8
+Ambato,Tungurahua,HOME APPLIANCES,Peralatan Rumah Tangga,2,7.8,0.0,7.0,10.6
+Ambato,Tungurahua,HOME CARE,Perawatan Rumah,2,9056.1,157.0,8331.0,8.7
+Ambato,Tungurahua,LADIESWEAR,Pakaian Wanita,2,530.0,67.0,459.0,15.4
+Ambato,Tungurahua,LAWN AND GARDEN,Taman & Pekarangan,2,164.9,42.0,200.0,-17.5
+Ambato,Tungurahua,LINGERIE,Pakaian Dalam,2,128.8,28.0,114.0,12.9
+Ambato,Tungurahua,"LIQUOR,WINE,BEER",Minuman Khusus,2,3004.5,142.0,3013.0,-0.3
+Ambato,Tungurahua,MAGAZINES,Majalah & Bacaan,2,196.4,0.0,256.0,-23.2
+Ambato,Tungurahua,MEATS,Daging Sapi & Segar,2,17603.4,185.0,19723.4,-10.7
+Ambato,Tungurahua,PERSONAL CARE,Perawatan Diri,2,10480.9,371.0,11265.0,-7.0
+Ambato,Tungurahua,PET SUPPLIES,Kebutuhan Hewan Peliharaan,2,230.1,0.0,294.0,-21.7
+Ambato,Tungurahua,PLAYERS AND ELECTRONICS,Elektronik Ringan,2,428.3,1.0,503.0,-14.8
+Ambato,Tungurahua,POULTRY,Daging Ayam & Unggas,2,11003.6,154.0,12070.3,-8.8
+Ambato,Tungurahua,PREPARED FOODS,Makanan Matang,2,1732.0,0.0,1925.6,-10.0
+Ambato,Tungurahua,PRODUCE,Sayur & Buah Segar,2,54820.5,1402.0,54076.3,1.4
+Ambato,Tungurahua,SCHOOL AND OFFICE SUPPLIES,Alat Tulis & Kantor,2,2803.1,217.0,6242.0,-55.1
+Ambato,Tungurahua,SEAFOOD,Ikan & Seafood Segar,2,435.3,24.0,433.4,0.4
+Babahoyo,Los Rios,AUTOMOTIVE,Otomotif,1,117.7,0.0,146.0,-19.2
+Babahoyo,Los Rios,BABY CARE,Kebutuhan Bayi,1,4.9,0.0,5.0,-1.7
+Babahoyo,Los Rios,BEAUTY,Kecantikan & Kosmetik,1,39.3,3.0,30.0,30.0
+Babahoyo,Los Rios,BEVERAGES,Minuman Kemasan,1,46857.2,448.0,58904.0,-20.5
+Babahoyo,Los Rios,BOOKS,Buku,1,0.2,0.0,0.0,15.0
+Babahoyo,Los Rios,BREAD/BAKERY,Roti & Kue Segar,1,8231.5,215.0,9622.0,-14.4
+Babahoyo,Los Rios,CELEBRATION,Perlengkapan Pesta,1,137.3,0.0,159.0,-13.5
+Babahoyo,Los Rios,CLEANING,Perlengkapan Kebersihan,1,21349.3,396.0,21777.0,-2.0
+Babahoyo,Los Rios,DAIRY,Susu & Produk Olahan,1,10884.9,513.0,11077.0,-1.7
+Babahoyo,Los Rios,DELI,Makanan Siap Saji (Deli),1,3913.1,199.0,4021.6,-2.7
+Babahoyo,Los Rios,EGGS,Telur Segar,1,4468.5,43.0,5505.0,-18.8
+Babahoyo,Los Rios,FROZEN FOODS,Makanan Beku,1,1268.3,26.0,1399.5,-9.4
+Babahoyo,Los Rios,GROCERY I,Bahan Pokok / Sembako,1,68510.3,1059.0,79288.6,-13.6
+Babahoyo,Los Rios,GROCERY II,Bahan Makanan Tambahan,1,201.9,9.0,211.0,-4.3
+Babahoyo,Los Rios,HARDWARE,Perkakas,1,5.5,0.0,6.0,-6.9
+Babahoyo,Los Rios,HOME AND KITCHEN I,Peralatan Dapur I,1,324.2,14.0,370.0,-12.3
+Babahoyo,Los Rios,HOME AND KITCHEN II,Peralatan Dapur II,1,318.1,24.0,329.0,-3.3
+Babahoyo,Los Rios,HOME APPLIANCES,Peralatan Rumah Tangga,1,2.5,0.0,0.0,249.0
+Babahoyo,Los Rios,HOME CARE,Perawatan Rumah,1,4427.5,156.0,4642.0,-4.6
+Babahoyo,Los Rios,LADIESWEAR,Pakaian Wanita,1,18.2,0.0,12.0,47.6
+Babahoyo,Los Rios,LAWN AND GARDEN,Taman & Pekarangan,1,54.7,17.0,111.0,-50.2
+Babahoyo,Los Rios,LINGERIE,Pakaian Dalam,1,156.9,6.0,153.0,2.5
+Babahoyo,Los Rios,"LIQUOR,WINE,BEER",Minuman Khusus,1,315.7,39.0,325.0,-2.9
+Babahoyo,Los Rios,MAGAZINES,Majalah & Bacaan,1,20.6,0.0,26.0,-20.2
+Babahoyo,Los Rios,MEATS,Daging Sapi & Segar,1,5846.2,66.0,6341.6,-7.8
+Babahoyo,Los Rios,PERSONAL CARE,Perawatan Diri,1,4194.4,177.0,4379.0,-4.2
+Babahoyo,Los Rios,PET SUPPLIES,Kebutuhan Hewan Peliharaan,1,51.2,0.0,72.0,-28.5
+Babahoyo,Los Rios,PLAYERS AND ELECTRONICS,Elektronik Ringan,1,108.1,1.0,115.0,-6.0
+Babahoyo,Los Rios,POULTRY,Daging Ayam & Unggas,1,2022.5,31.0,2220.7,-8.9
+Babahoyo,Los Rios,PREPARED FOODS,Makanan Matang,1,984.5,3.0,1138.0,-13.5
+Babahoyo,Los Rios,PRODUCE,Sayur & Buah Segar,1,20901.0,438.0,23501.4,-11.1
+Babahoyo,Los Rios,SCHOOL AND OFFICE SUPPLIES,Alat Tulis & Kantor,1,43.8,14.0,29.0,49.4
+Babahoyo,Los Rios,SEAFOOD,Ikan & Seafood Segar,1,75.6,5.0,107.0,-29.1
+Cayambe,Pichincha,AUTOMOTIVE,Otomotif,1,99.9,1.0,138.0,-27.4
+Cayambe,Pichincha,BABY CARE,Kebutuhan Bayi,1,2.9,0.0,3.0,-1.5
+Cayambe,Pichincha,BEAUTY,Kecantikan & Kosmetik,1,77.9,14.0,81.0,-3.7
+Cayambe,Pichincha,BEVERAGES,Minuman Kemasan,1,66864.2,507.0,77926.0,-14.2
+Cayambe,Pichincha,BOOKS,Buku,1,0.2,0.0,0.0,16.0
+Cayambe,Pichincha,BREAD/BAKERY,Roti & Kue Segar,1,10076.1,229.0,11814.0,-14.7
+Cayambe,Pichincha,CELEBRATION,Perlengkapan Pesta,1,195.6,0.0,231.0,-15.3
+Cayambe,Pichincha,CLEANING,Perlengkapan Kebersihan,1,27750.4,405.0,32762.0,-15.3
+Cayambe,Pichincha,DAIRY,Susu & Produk Olahan,1,9867.9,566.0,10663.0,-7.5
+Cayambe,Pichincha,DELI,Makanan Siap Saji (Deli),1,7500.3,273.0,8610.3,-12.9
+Cayambe,Pichincha,EGGS,Telur Segar,1,3094.6,50.0,4766.0,-35.1
+Cayambe,Pichincha,FROZEN FOODS,Makanan Beku,1,1257.6,35.0,1444.5,-12.9
+Cayambe,Pichincha,GROCERY I,Bahan Pokok / Sembako,1,105423.8,1114.0,127076.4,-17.0
+Cayambe,Pichincha,GROCERY II,Bahan Makanan Tambahan,1,360.8,10.0,476.0,-24.2
+Cayambe,Pichincha,HARDWARE,Perkakas,1,9.2,0.0,15.0,-36.1
+Cayambe,Pichincha,HOME AND KITCHEN I,Peralatan Dapur I,1,380.8,19.0,429.0,-11.2
+Cayambe,Pichincha,HOME AND KITCHEN II,Peralatan Dapur II,1,315.9,22.0,343.0,-7.9
+Cayambe,Pichincha,HOME APPLIANCES,Peralatan Rumah Tangga,1,3.8,0.0,2.0,60.7
+Cayambe,Pichincha,HOME CARE,Perawatan Rumah,1,6976.5,142.0,8755.0,-20.3
+Cayambe,Pichincha,LADIESWEAR,Pakaian Wanita,1,159.7,1.0,108.0,47.4
+Cayambe,Pichincha,LAWN AND GARDEN,Taman & Pekarangan,1,37.9,17.0,38.0,-0.2
+Cayambe,Pichincha,LINGERIE,Pakaian Dalam,1,135.6,3.0,167.0,-18.7
+Cayambe,Pichincha,"LIQUOR,WINE,BEER",Minuman Khusus,1,638.8,35.0,619.0,3.2
+Cayambe,Pichincha,MAGAZINES,Majalah & Bacaan,1,40.6,0.0,34.0,18.9
+Cayambe,Pichincha,MEATS,Daging Sapi & Segar,1,9754.0,62.0,11474.1,-15.0
+Cayambe,Pichincha,PERSONAL CARE,Perawatan Diri,1,5669.2,202.0,7470.0,-24.1
+Cayambe,Pichincha,PET SUPPLIES,Kebutuhan Hewan Peliharaan,1,37.1,0.0,47.0,-20.6
+Cayambe,Pichincha,PLAYERS AND ELECTRONICS,Elektronik Ringan,1,197.3,1.0,254.0,-22.2
+Cayambe,Pichincha,POULTRY,Daging Ayam & Unggas,1,6121.3,35.0,7193.5,-14.9
+Cayambe,Pichincha,PREPARED FOODS,Makanan Matang,1,1320.8,4.0,1560.7,-15.4
+Cayambe,Pichincha,PRODUCE,Sayur & Buah Segar,1,22201.7,461.0,25237.3,-12.0
+Cayambe,Pichincha,SCHOOL AND OFFICE SUPPLIES,Alat Tulis & Kantor,1,547.7,115.0,366.0,49.5
+Cayambe,Pichincha,SEAFOOD,Ikan & Seafood Segar,1,134.5,6.0,180.0,-25.1
+Cuenca,Azuay,AUTOMOTIVE,Otomotif,3,233.0,0.0,292.0,-20.1
+Cuenca,Azuay,BABY CARE,Kebutuhan Bayi,3,5.6,0.0,3.0,64.0
+Cuenca,Azuay,BEAUTY,Kecantikan & Kosmetik,3,224.0,51.0,303.0,-26.0
+Cuenca,Azuay,BEVERAGES,Minuman Kemasan,3,147394.2,1211.0,136750.0,7.8
+Cuenca,Azuay,BOOKS,Buku,3,2.5,0.0,0.0,249.0
+Cuenca,Azuay,BREAD/BAKERY,Roti & Kue Segar,3,27134.8,596.0,25821.1,5.1
+Cuenca,Azuay,CELEBRATION,Perlengkapan Pesta,3,424.8,1.0,319.0,33.1
+Cuenca,Azuay,CLEANING,Perlengkapan Kebersihan,3,53933.7,730.0,59215.0,-8.9
+Cuenca,Azuay,DAIRY,Susu & Produk Olahan,3,36906.3,1152.0,35812.0,3.1
+Cuenca,Azuay,DELI,Makanan Siap Saji (Deli),3,8648.8,706.0,8027.8,7.7
+Cuenca,Azuay,EGGS,Telur Segar,3,10735.5,157.0,12552.0,-14.5
+Cuenca,Azuay,FROZEN FOODS,Makanan Beku,3,4738.9,47.0,4811.7,-1.5
+Cuenca,Azuay,GROCERY I,Bahan Pokok / Sembako,3,186855.9,2537.0,190605.6,-2.0
+Cuenca,Azuay,GROCERY II,Bahan Makanan Tambahan,3,1799.6,13.0,1765.0,2.0
+Cuenca,Azuay,HARDWARE,Perkakas,3,59.2,0.0,72.0,-17.6
+Cuenca,Azuay,HOME AND KITCHEN I,Peralatan Dapur I,3,990.4,14.0,1267.0,-21.8
+Cuenca,Azuay,HOME AND KITCHEN II,Peralatan Dapur II,3,989.0,78.0,1133.0,-12.7
+Cuenca,Azuay,HOME APPLIANCES,Peralatan Rumah Tangga,3,11.6,0.0,5.0,110.8
+Cuenca,Azuay,HOME CARE,Perawatan Rumah,3,12504.3,369.0,12643.0,-1.1
+Cuenca,Azuay,LADIESWEAR,Pakaian Wanita,3,699.1,0.0,673.0,3.9
+Cuenca,Azuay,LAWN AND GARDEN,Taman & Pekarangan,3,1187.2,80.0,1148.0,3.4
+Cuenca,Azuay,LINGERIE,Pakaian Dalam,3,260.9,51.0,232.0,12.4
+Cuenca,Azuay,"LIQUOR,WINE,BEER",Minuman Khusus,3,3973.4,181.0,3528.0,12.6
+Cuenca,Azuay,MAGAZINES,Majalah & Bacaan,3,330.1,0.0,391.0,-15.5
+Cuenca,Azuay,MEATS,Daging Sapi & Segar,3,10216.0,208.0,10242.2,-0.3
+Cuenca,Azuay,PERSONAL CARE,Perawatan Diri,3,12194.9,550.0,13152.0,-7.3
+Cuenca,Azuay,PET SUPPLIES,Kebutuhan Hewan Peliharaan,3,407.4,0.0,510.0,-20.1
+Cuenca,Azuay,PLAYERS AND ELECTRONICS,Elektronik Ringan,3,477.8,0.0,543.0,-12.0
+Cuenca,Azuay,POULTRY,Daging Ayam & Unggas,3,11407.1,164.0,11210.4,1.8
+Cuenca,Azuay,PREPARED FOODS,Makanan Matang,3,3025.8,4.0,2747.1,10.1
+Cuenca,Azuay,PRODUCE,Sayur & Buah Segar,3,110167.3,1873.0,103361.3,6.6
+Cuenca,Azuay,SCHOOL AND OFFICE SUPPLIES,Alat Tulis & Kantor,3,210.2,100.0,109.0,92.0
+Cuenca,Azuay,SEAFOOD,Ikan & Seafood Segar,3,659.0,30.0,658.7,0.0
+Daule,Guayas,AUTOMOTIVE,Otomotif,1,91.1,0.0,112.0,-18.5
+Daule,Guayas,BABY CARE,Kebutuhan Bayi,1,2.4,0.0,5.0,-42.5
+Daule,Guayas,BEAUTY,Kecantikan & Kosmetik,1,59.1,17.0,52.0,13.3
+Daule,Guayas,BEVERAGES,Minuman Kemasan,1,50561.4,422.0,50170.0,0.8
+Daule,Guayas,BOOKS,Buku,1,2.0,0.0,1.0,51.0
+Daule,Guayas,BREAD/BAKERY,Roti & Kue Segar,1,10168.2,196.0,10370.6,-2.0
+Daule,Guayas,CELEBRATION,Perlengkapan Pesta,1,236.4,0.0,256.0,-7.6
+Daule,Guayas,CLEANING,Perlengkapan Kebersihan,1,14069.2,188.0,13725.0,2.5
+Daule,Guayas,DAIRY,Susu & Produk Olahan,1,15491.6,293.0,16563.0,-6.5
+Daule,Guayas,DELI,Makanan Siap Saji (Deli),1,4507.5,239.0,4769.0,-5.5
+Daule,Guayas,EGGS,Telur Segar,1,3565.0,56.0,3935.0,-9.4
+Daule,Guayas,FROZEN FOODS,Makanan Beku,1,1905.2,4.0,2228.8,-14.5
+Daule,Guayas,GROCERY I,Bahan Pokok / Sembako,1,60491.2,761.0,62434.0,-3.1
+Daule,Guayas,GROCERY II,Bahan Makanan Tambahan,1,377.7,0.0,552.0,-31.5
+Daule,Guayas,HARDWARE,Perkakas,1,30.8,0.0,44.0,-29.4
+Daule,Guayas,HOME AND KITCHEN I,Peralatan Dapur I,1,306.7,7.0,312.0,-1.7
+Daule,Guayas,HOME AND KITCHEN II,Peralatan Dapur II,1,413.6,39.0,476.0,-13.1
+Daule,Guayas,HOME APPLIANCES,Peralatan Rumah Tangga,1,5.4,0.0,6.0,-8.7
+Daule,Guayas,HOME CARE,Perawatan Rumah,1,3881.9,94.0,3538.0,9.7
+Daule,Guayas,LADIESWEAR,Pakaian Wanita,1,106.3,0.0,120.0,-11.4
+Daule,Guayas,LAWN AND GARDEN,Taman & Pekarangan,1,505.9,31.0,642.0,-21.2
+Daule,Guayas,LINGERIE,Pakaian Dalam,1,109.1,5.0,175.0,-37.4
+Daule,Guayas,"LIQUOR,WINE,BEER",Minuman Khusus,1,2260.2,71.0,2814.0,-19.7
+Daule,Guayas,MAGAZINES,Majalah & Bacaan,1,59.9,0.0,60.0,-0.1
+Daule,Guayas,MEATS,Daging Sapi & Segar,1,4667.8,94.0,4908.5,-4.9
+Daule,Guayas,PERSONAL CARE,Perawatan Diri,1,3599.3,186.0,4206.0,-14.4
+Daule,Guayas,PET SUPPLIES,Kebutuhan Hewan Peliharaan,1,155.9,0.0,178.0,-12.3
+Daule,Guayas,PLAYERS AND ELECTRONICS,Elektronik Ringan,1,141.7,1.0,166.0,-14.5
+Daule,Guayas,POULTRY,Daging Ayam & Unggas,1,6270.6,81.0,6478.9,-3.2
+Daule,Guayas,PREPARED FOODS,Makanan Matang,1,1212.4,0.0,1289.2,-6.0
+Daule,Guayas,PRODUCE,Sayur & Buah Segar,1,44402.0,705.0,45127.9,-1.6
+Daule,Guayas,SCHOOL AND OFFICE SUPPLIES,Alat Tulis & Kantor,1,23.8,13.0,23.0,3.1
+Daule,Guayas,SEAFOOD,Ikan & Seafood Segar,1,275.4,18.0,282.1,-2.4
+El Carmen,Manabi,AUTOMOTIVE,Otomotif,1,90.6,0.0,112.0,-18.9
+El Carmen,Manabi,BABY CARE,Kebutuhan Bayi,1,0.6,0.0,0.0,56.0
+El Carmen,Manabi,BEAUTY,Kecantikan & Kosmetik,1,17.3,6.0,17.0,1.6
+El Carmen,Manabi,BEVERAGES,Minuman Kemasan,1,42947.8,422.0,62539.0,-31.3
+El Carmen,Manabi,BOOKS,Buku,1,0.1,0.0,0.0,10.0
+El Carmen,Manabi,BREAD/BAKERY,Roti & Kue Segar,1,3671.7,143.0,4061.0,-9.6
+El Carmen,Manabi,CELEBRATION,Perlengkapan Pesta,1,57.2,0.0,87.0,-33.9
+El Carmen,Manabi,CLEANING,Perlengkapan Kebersihan,1,17242.1,288.0,19055.0,-9.5
+El Carmen,Manabi,DAIRY,Susu & Produk Olahan,1,3827.9,259.0,4342.0,-11.8
+El Carmen,Manabi,DELI,Makanan Siap Saji (Deli),1,3442.3,169.0,3785.2,-9.1
+El Carmen,Manabi,EGGS,Telur Segar,1,1031.4,34.0,1106.0,-6.7
+El Carmen,Manabi,FROZEN FOODS,Makanan Beku,1,525.4,25.0,529.8,-0.8
+El Carmen,Manabi,GROCERY I,Bahan Pokok / Sembako,1,48304.5,895.0,58367.0,-17.2
+El Carmen,Manabi,GROCERY II,Bahan Makanan Tambahan,1,107.8,4.0,222.0,-51.2
+El Carmen,Manabi,HARDWARE,Perkakas,1,9.5,0.0,18.0,-44.9
+El Carmen,Manabi,HOME AND KITCHEN I,Peralatan Dapur I,1,269.8,8.0,343.0,-21.3
+El Carmen,Manabi,HOME AND KITCHEN II,Peralatan Dapur II,1,172.2,8.0,165.0,4.4
+El Carmen,Manabi,HOME APPLIANCES,Peralatan Rumah Tangga,1,1.8,0.0,1.0,39.0
+El Carmen,Manabi,HOME CARE,Perawatan Rumah,1,3517.4,128.0,3705.0,-5.1
+El Carmen,Manabi,LADIESWEAR,Pakaian Wanita,1,0.5,0.0,0.0,46.0
+El Carmen,Manabi,LAWN AND GARDEN,Taman & Pekarangan,1,18.1,16.0,0.0,1809.0
+El Carmen,Manabi,LINGERIE,Pakaian Dalam,1,49.3,4.0,85.0,-41.5
+El Carmen,Manabi,"LIQUOR,WINE,BEER",Minuman Khusus,1,329.4,25.0,525.0,-37.2
+El Carmen,Manabi,MAGAZINES,Majalah & Bacaan,1,12.8,0.0,17.0,-23.1
+El Carmen,Manabi,MEATS,Daging Sapi & Segar,1,863.5,29.0,880.6,-1.9
+El Carmen,Manabi,PERSONAL CARE,Perawatan Diri,1,2826.4,147.0,3015.0,-6.3
+El Carmen,Manabi,PET SUPPLIES,Kebutuhan Hewan Peliharaan,1,2.8,0.0,1.0,91.0
+El Carmen,Manabi,PLAYERS AND ELECTRONICS,Elektronik Ringan,1,38.5,0.0,38.0,1.2
+El Carmen,Manabi,POULTRY,Daging Ayam & Unggas,1,928.4,10.0,1088.9,-14.7
+El Carmen,Manabi,PREPARED FOODS,Makanan Matang,1,1059.1,0.0,1440.0,-26.4
+El Carmen,Manabi,PRODUCE,Sayur & Buah Segar,1,9886.9,373.0,10985.0,-10.0
+El Carmen,Manabi,SCHOOL AND OFFICE SUPPLIES,Alat Tulis & Kantor,1,18.7,14.0,0.0,1874.0
+El Carmen,Manabi,SEAFOOD,Ikan & Seafood Segar,1,26.2,2.0,42.0,-36.7
+Esmeraldas,Esmeraldas,AUTOMOTIVE,Otomotif,1,73.4,0.0,123.0,-40.0
+Esmeraldas,Esmeraldas,BABY CARE,Kebutuhan Bayi,1,1.5,0.0,1.0,26.0
+Esmeraldas,Esmeraldas,BEAUTY,Kecantikan & Kosmetik,1,39.2,11.0,75.0,-47.1
+Esmeraldas,Esmeraldas,BEVERAGES,Minuman Kemasan,1,74649.8,395.0,84549.0,-11.7
+Esmeraldas,Esmeraldas,BOOKS,Buku,1,0.2,0.0,0.0,16.0
+Esmeraldas,Esmeraldas,BREAD/BAKERY,Roti & Kue Segar,1,8003.6,241.0,9631.0,-16.9
+Esmeraldas,Esmeraldas,CELEBRATION,Perlengkapan Pesta,1,174.7,1.0,272.0,-35.6
+Esmeraldas,Esmeraldas,CLEANING,Perlengkapan Kebersihan,1,18541.8,357.0,20329.0,-8.8
+Esmeraldas,Esmeraldas,DAIRY,Susu & Produk Olahan,1,9761.8,564.0,11979.0,-18.5
+Esmeraldas,Esmeraldas,DELI,Makanan Siap Saji (Deli),1,4386.1,249.0,4905.2,-10.6
+Esmeraldas,Esmeraldas,EGGS,Telur Segar,1,2995.7,53.0,4176.0,-28.3
+Esmeraldas,Esmeraldas,FROZEN FOODS,Makanan Beku,1,858.6,38.0,1275.2,-32.6
+Esmeraldas,Esmeraldas,GROCERY I,Bahan Pokok / Sembako,1,70891.9,1001.0,81358.3,-12.9
+Esmeraldas,Esmeraldas,GROCERY II,Bahan Makanan Tambahan,1,96.0,5.0,195.0,-50.5
+Esmeraldas,Esmeraldas,HARDWARE,Perkakas,1,4.6,0.0,2.0,87.3
+Esmeraldas,Esmeraldas,HOME AND KITCHEN I,Peralatan Dapur I,1,249.6,13.0,278.0,-10.2
+Esmeraldas,Esmeraldas,HOME AND KITCHEN II,Peralatan Dapur II,1,258.7,15.0,374.0,-30.7
+Esmeraldas,Esmeraldas,HOME APPLIANCES,Peralatan Rumah Tangga,1,1.8,0.0,1.0,42.0
+Esmeraldas,Esmeraldas,HOME CARE,Perawatan Rumah,1,3758.0,127.0,4334.0,-13.3
+Esmeraldas,Esmeraldas,LADIESWEAR,Pakaian Wanita,1,0.3,0.0,0.0,31.0
+Esmeraldas,Esmeraldas,LAWN AND GARDEN,Taman & Pekarangan,1,101.8,22.0,150.0,-31.9
+Esmeraldas,Esmeraldas,LINGERIE,Pakaian Dalam,1,32.3,5.0,28.0,14.9
+Esmeraldas,Esmeraldas,"LIQUOR,WINE,BEER",Minuman Khusus,1,1158.4,47.0,1366.0,-15.2
+Esmeraldas,Esmeraldas,MAGAZINES,Majalah & Bacaan,1,31.6,0.0,56.0,-42.7
+Esmeraldas,Esmeraldas,MEATS,Daging Sapi & Segar,1,2831.6,59.0,3703.3,-23.5
+Esmeraldas,Esmeraldas,PERSONAL CARE,Perawatan Diri,1,4247.1,179.0,4920.0,-13.7
+Esmeraldas,Esmeraldas,PET SUPPLIES,Kebutuhan Hewan Peliharaan,1,41.4,0.0,62.0,-32.6
+Esmeraldas,Esmeraldas,PLAYERS AND ELECTRONICS,Elektronik Ringan,1,40.8,0.0,37.0,10.0
+Esmeraldas,Esmeraldas,POULTRY,Daging Ayam & Unggas,1,3205.6,30.0,4229.0,-24.2
+Esmeraldas,Esmeraldas,PREPARED FOODS,Makanan Matang,1,1490.0,4.0,2327.4,-36.0
+Esmeraldas,Esmeraldas,PRODUCE,Sayur & Buah Segar,1,17046.4,422.0,23445.3,-27.3
+Esmeraldas,Esmeraldas,SCHOOL AND OFFICE SUPPLIES,Alat Tulis & Kantor,1,42.3,11.0,37.0,14.0
+Esmeraldas,Esmeraldas,SEAFOOD,Ikan & Seafood Segar,1,9.9,1.0,13.0,-22.0
+Guaranda,Bolivar,AUTOMOTIVE,Otomotif,1,95.3,0.0,107.0,-10.8
+Guaranda,Bolivar,BABY CARE,Kebutuhan Bayi,1,5.6,0.0,9.0,-34.4
+Guaranda,Bolivar,BEAUTY,Kecantikan & Kosmetik,1,42.2,11.0,59.0,-28.0
+Guaranda,Bolivar,BEVERAGES,Minuman Kemasan,1,38619.0,312.0,43124.0,-10.4
+Guaranda,Bolivar,BOOKS,Buku,1,0.1,0.0,0.0,13.0
+Guaranda,Bolivar,BREAD/BAKERY,Roti & Kue Segar,1,2721.1,133.0,2920.0,-6.8
+Guaranda,Bolivar,CELEBRATION,Perlengkapan Pesta,1,95.1,0.0,111.0,-14.2
+Guaranda,Bolivar,CLEANING,Perlengkapan Kebersihan,1,14357.4,272.0,15321.0,-6.3
+Guaranda,Bolivar,DAIRY,Susu & Produk Olahan,1,5323.4,404.0,5602.0,-5.0
+Guaranda,Bolivar,DELI,Makanan Siap Saji (Deli),1,4379.2,192.0,4902.0,-10.7
+Guaranda,Bolivar,EGGS,Telur Segar,1,952.8,41.0,991.0,-3.8
+Guaranda,Bolivar,FROZEN FOODS,Makanan Beku,1,672.7,29.0,714.4,-5.8
+Guaranda,Bolivar,GROCERY I,Bahan Pokok / Sembako,1,51471.3,912.0,55599.0,-7.4
+Guaranda,Bolivar,GROCERY II,Bahan Makanan Tambahan,1,224.3,5.0,260.0,-13.7
+Guaranda,Bolivar,HARDWARE,Perkakas,1,16.6,0.0,25.0,-32.3
+Guaranda,Bolivar,HOME AND KITCHEN I,Peralatan Dapur I,1,215.4,8.0,212.0,1.6
+Guaranda,Bolivar,HOME AND KITCHEN II,Peralatan Dapur II,1,185.3,7.0,370.0,-49.8
+Guaranda,Bolivar,HOME APPLIANCES,Peralatan Rumah Tangga,1,2.7,0.0,3.0,-8.5
+Guaranda,Bolivar,HOME CARE,Perawatan Rumah,1,2852.4,103.0,3029.0,-5.8
+Guaranda,Bolivar,LADIESWEAR,Pakaian Wanita,1,100.9,0.0,141.0,-28.2
+Guaranda,Bolivar,LAWN AND GARDEN,Taman & Pekarangan,1,19.7,16.0,0.0,1966.0
+Guaranda,Bolivar,LINGERIE,Pakaian Dalam,1,64.6,4.0,69.0,-6.2
+Guaranda,Bolivar,"LIQUOR,WINE,BEER",Minuman Khusus,1,458.8,17.0,660.0,-30.4
+Guaranda,Bolivar,MAGAZINES,Majalah & Bacaan,1,30.0,0.0,41.0,-26.1
+Guaranda,Bolivar,MEATS,Daging Sapi & Segar,1,2165.2,44.0,2470.2,-12.3
+Guaranda,Bolivar,PERSONAL CARE,Perawatan Diri,1,2827.5,165.0,3169.0,-10.8
+Guaranda,Bolivar,PET SUPPLIES,Kebutuhan Hewan Peliharaan,1,16.0,0.0,24.0,-32.0
+Guaranda,Bolivar,PLAYERS AND ELECTRONICS,Elektronik Ringan,1,78.3,0.0,87.0,-9.9
+Guaranda,Bolivar,POULTRY,Daging Ayam & Unggas,1,2080.7,24.0,2197.5,-5.3
+Guaranda,Bolivar,PREPARED FOODS,Makanan Matang,1,412.1,0.0,427.0,-3.5
+Guaranda,Bolivar,PRODUCE,Sayur & Buah Segar,1,7139.1,378.0,7709.3,-7.4
+Guaranda,Bolivar,SCHOOL AND OFFICE SUPPLIES,Alat Tulis & Kantor,1,148.1,57.0,69.0,113.0
+Guaranda,Bolivar,SEAFOOD,Ikan & Seafood Segar,1,56.3,3.0,87.0,-34.9
+Guayaquil,Guayas,AUTOMOTIVE,Otomotif,8,521.3,0.0,574.0,-9.2
+Guayaquil,Guayas,BABY CARE,Kebutuhan Bayi,8,15.6,0.0,27.0,-40.6
+Guayaquil,Guayas,BEAUTY,Kecantikan & Kosmetik,8,317.1,56.0,381.0,-16.7
+Guayaquil,Guayas,BEVERAGES,Minuman Kemasan,8,321271.9,3146.0,345415.0,-7.0
+Guayaquil,Guayas,BOOKS,Buku,8,4.2,0.0,0.0,420.0
+Guayaquil,Guayas,BREAD/BAKERY,Roti & Kue Segar,8,62769.4,1569.0,68884.7,-8.9
+Guayaquil,Guayas,CELEBRATION,Perlengkapan Pesta,8,1077.1,2.0,1282.0,-16.0
+Guayaquil,Guayas,CLEANING,Perlengkapan Kebersihan,8,115383.5,2166.0,120449.0,-4.2
+Guayaquil,Guayas,DAIRY,Susu & Produk Olahan,8,91284.9,3137.0,93982.0,-2.9
+Guayaquil,Guayas,DELI,Makanan Siap Saji (Deli),8,27031.6,1538.0,28074.9,-3.7
+Guayaquil,Guayas,EGGS,Telur Segar,8,22965.2,372.0,26444.0,-13.2
+Guayaquil,Guayas,FROZEN FOODS,Makanan Beku,8,11303.6,143.0,12378.3,-8.7
+Guayaquil,Guayas,GROCERY I,Bahan Pokok / Sembako,8,418385.0,6865.0,465780.5,-10.2
+Guayaquil,Guayas,GROCERY II,Bahan Makanan Tambahan,8,1704.7,29.0,2524.0,-32.4
+Guayaquil,Guayas,HARDWARE,Perkakas,8,122.9,0.0,163.0,-24.4
+Guayaquil,Guayas,HOME AND KITCHEN I,Peralatan Dapur I,8,2484.1,97.0,2888.0,-14.0
+Guayaquil,Guayas,HOME AND KITCHEN II,Peralatan Dapur II,8,2617.8,181.0,2839.0,-7.8
+Guayaquil,Guayas,HOME APPLIANCES,Peralatan Rumah Tangga,8,37.0,0.0,31.0,18.8
+Guayaquil,Guayas,HOME CARE,Perawatan Rumah,8,25954.1,793.0,26422.0,-1.8
+Guayaquil,Guayas,LADIESWEAR,Pakaian Wanita,8,286.0,0.0,309.0,-7.4
+Guayaquil,Guayas,LAWN AND GARDEN,Taman & Pekarangan,8,1680.2,176.0,1800.0,-6.7
+Guayaquil,Guayas,LINGERIE,Pakaian Dalam,8,561.8,36.0,573.0,-2.0
+Guayaquil,Guayas,"LIQUOR,WINE,BEER",Minuman Khusus,8,8210.4,351.0,8440.0,-2.7
+Guayaquil,Guayas,MAGAZINES,Majalah & Bacaan,8,430.5,0.0,493.0,-12.6
+Guayaquil,Guayas,MEATS,Daging Sapi & Segar,8,31204.9,571.0,32695.1,-4.6
+Guayaquil,Guayas,PERSONAL CARE,Perawatan Diri,8,26019.8,1206.0,28407.0,-8.4
+Guayaquil,Guayas,PET SUPPLIES,Kebutuhan Hewan Peliharaan,8,842.9,0.0,923.0,-8.7
+Guayaquil,Guayas,PLAYERS AND ELECTRONICS,Elektronik Ringan,8,667.8,11.0,727.0,-8.1
+Guayaquil,Guayas,POULTRY,Daging Ayam & Unggas,8,36704.5,346.0,37268.8,-1.5
+Guayaquil,Guayas,PREPARED FOODS,Makanan Matang,8,6865.0,9.0,7791.0,-11.9
+Guayaquil,Guayas,PRODUCE,Sayur & Buah Segar,8,226712.6,3997.0,232435.8,-2.5
+Guayaquil,Guayas,SCHOOL AND OFFICE SUPPLIES,Alat Tulis & Kantor,8,326.0,107.0,219.0,48.6
+Guayaquil,Guayas,SEAFOOD,Ikan & Seafood Segar,8,1472.5,52.0,1594.7,-7.7
+Ibarra,Imbabura,AUTOMOTIVE,Otomotif,1,47.7,2.0,71.0,-32.3
+Ibarra,Imbabura,BABY CARE,Kebutuhan Bayi,1,14.8,1.0,13.0,12.6
+Ibarra,Imbabura,BEAUTY,Kecantikan & Kosmetik,1,39.2,6.0,60.0,-34.1
+Ibarra,Imbabura,BEVERAGES,Minuman Kemasan,1,26465.3,416.0,27965.0,-5.4
+Ibarra,Imbabura,BOOKS,Buku,1,0.2,0.0,0.0,24.0
+Ibarra,Imbabura,BREAD/BAKERY,Roti & Kue Segar,1,2484.4,124.0,2498.0,-0.5
+Ibarra,Imbabura,CELEBRATION,Perlengkapan Pesta,1,44.1,0.0,62.0,-28.4
+Ibarra,Imbabura,CLEANING,Perlengkapan Kebersihan,1,13978.8,339.0,15427.0,-9.4
+Ibarra,Imbabura,DAIRY,Susu & Produk Olahan,1,5411.0,422.0,5320.0,1.7
+Ibarra,Imbabura,DELI,Makanan Siap Saji (Deli),1,4101.2,188.0,4109.0,-0.2
+Ibarra,Imbabura,EGGS,Telur Segar,1,1383.8,44.0,1647.0,-16.0
+Ibarra,Imbabura,FROZEN FOODS,Makanan Beku,1,969.0,30.0,1083.0,-10.5
+Ibarra,Imbabura,GROCERY I,Bahan Pokok / Sembako,1,42671.2,1021.0,44134.0,-3.3
+Ibarra,Imbabura,GROCERY II,Bahan Makanan Tambahan,1,113.2,4.0,96.0,17.8
+Ibarra,Imbabura,HARDWARE,Perkakas,1,13.3,1.0,23.0,-40.5
+Ibarra,Imbabura,HOME AND KITCHEN I,Peralatan Dapur I,1,248.2,15.0,193.0,28.5
+Ibarra,Imbabura,HOME AND KITCHEN II,Peralatan Dapur II,1,266.3,16.0,301.0,-11.5
+Ibarra,Imbabura,HOME APPLIANCES,Peralatan Rumah Tangga,1,2.4,0.0,3.0,-14.7
+Ibarra,Imbabura,HOME CARE,Perawatan Rumah,1,3395.3,133.0,3595.0,-5.6
+Ibarra,Imbabura,LADIESWEAR,Pakaian Wanita,1,123.3,2.0,125.0,-1.4
+Ibarra,Imbabura,LAWN AND GARDEN,Taman & Pekarangan,1,19.8,16.0,0.0,1982.0
+Ibarra,Imbabura,LINGERIE,Pakaian Dalam,1,64.3,7.0,55.0,16.6
+Ibarra,Imbabura,"LIQUOR,WINE,BEER",Minuman Khusus,1,344.4,23.0,365.0,-5.6
+Ibarra,Imbabura,MAGAZINES,Majalah & Bacaan,1,23.5,0.0,33.0,-27.9
+Ibarra,Imbabura,MEATS,Daging Sapi & Segar,1,2077.5,47.0,2098.4,-1.0
+Ibarra,Imbabura,PERSONAL CARE,Perawatan Diri,1,2866.8,163.0,3202.0,-10.5
+Ibarra,Imbabura,PET SUPPLIES,Kebutuhan Hewan Peliharaan,1,12.6,0.0,11.0,13.0
+Ibarra,Imbabura,PLAYERS AND ELECTRONICS,Elektronik Ringan,1,74.5,1.0,91.0,-18.0
+Ibarra,Imbabura,POULTRY,Daging Ayam & Unggas,1,1776.8,29.0,1815.1,-2.1
+Ibarra,Imbabura,PREPARED FOODS,Makanan Matang,1,626.2,8.0,721.0,-13.1
+Ibarra,Imbabura,PRODUCE,Sayur & Buah Segar,1,10292.4,425.0,10002.0,2.9
+Ibarra,Imbabura,SCHOOL AND OFFICE SUPPLIES,Alat Tulis & Kantor,1,184.3,69.0,69.0,164.7
+Ibarra,Imbabura,SEAFOOD,Ikan & Seafood Segar,1,68.3,2.0,76.0,-9.9
+Latacunga,Cotopaxi,AUTOMOTIVE,Otomotif,2,144.0,0.0,199.0,-27.5
+Latacunga,Cotopaxi,BABY CARE,Kebutuhan Bayi,2,0.9,0.0,0.0,94.0
+Latacunga,Cotopaxi,BEAUTY,Kecantikan & Kosmetik,2,56.9,13.0,96.0,-40.3
+Latacunga,Cotopaxi,BEVERAGES,Minuman Kemasan,2,49562.3,595.0,53003.0,-6.5
+Latacunga,Cotopaxi,BOOKS,Buku,2,0.4,0.0,0.0,39.0
+Latacunga,Cotopaxi,BREAD/BAKERY,Roti & Kue Segar,2,4804.9,287.0,5068.0,-5.2
+Latacunga,Cotopaxi,CELEBRATION,Perlengkapan Pesta,2,216.5,0.0,346.0,-37.3
+Latacunga,Cotopaxi,CLEANING,Perlengkapan Kebersihan,2,27139.1,561.0,32947.0,-17.6
+Latacunga,Cotopaxi,DAIRY,Susu & Produk Olahan,2,10696.8,805.0,10628.0,0.6
+Latacunga,Cotopaxi,DELI,Makanan Siap Saji (Deli),2,5810.6,315.0,6061.0,-4.1
+Latacunga,Cotopaxi,EGGS,Telur Segar,2,1667.2,63.0,1963.0,-15.1
+Latacunga,Cotopaxi,FROZEN FOODS,Makanan Beku,2,1038.1,56.0,1247.6,-16.8
+Latacunga,Cotopaxi,GROCERY I,Bahan Pokok / Sembako,2,86983.5,1693.0,93271.0,-6.7
+Latacunga,Cotopaxi,GROCERY II,Bahan Makanan Tambahan,2,254.3,8.0,350.0,-27.3
+Latacunga,Cotopaxi,HARDWARE,Perkakas,2,14.3,0.0,9.0,52.8
+Latacunga,Cotopaxi,HOME AND KITCHEN I,Peralatan Dapur I,2,364.8,10.0,504.0,-27.6
+Latacunga,Cotopaxi,HOME AND KITCHEN II,Peralatan Dapur II,2,397.4,26.0,493.0,-19.4
+Latacunga,Cotopaxi,HOME APPLIANCES,Peralatan Rumah Tangga,2,4.9,0.0,3.0,48.0
+Latacunga,Cotopaxi,HOME CARE,Perawatan Rumah,2,4964.5,253.0,5099.0,-2.6
+Latacunga,Cotopaxi,LADIESWEAR,Pakaian Wanita,2,108.7,0.0,148.0,-26.4
+Latacunga,Cotopaxi,LAWN AND GARDEN,Taman & Pekarangan,2,39.5,32.0,0.0,3953.0
+Latacunga,Cotopaxi,LINGERIE,Pakaian Dalam,2,166.8,58.0,141.0,18.1
+Latacunga,Cotopaxi,"LIQUOR,WINE,BEER",Minuman Khusus,2,1047.3,51.0,1234.0,-15.1
+Latacunga,Cotopaxi,MAGAZINES,Majalah & Bacaan,2,33.2,0.0,44.0,-23.9
+Latacunga,Cotopaxi,MEATS,Daging Sapi & Segar,2,4788.8,105.0,5060.9,-5.4
+Latacunga,Cotopaxi,PERSONAL CARE,Perawatan Diri,2,5351.7,310.0,6527.0,-18.0
+Latacunga,Cotopaxi,PET SUPPLIES,Kebutuhan Hewan Peliharaan,2,26.1,0.0,34.0,-22.5
+Latacunga,Cotopaxi,PLAYERS AND ELECTRONICS,Elektronik Ringan,2,150.0,0.0,212.0,-29.1
+Latacunga,Cotopaxi,POULTRY,Daging Ayam & Unggas,2,3831.3,38.0,4043.5,-5.2
+Latacunga,Cotopaxi,PREPARED FOODS,Makanan Matang,2,808.5,0.0,898.0,-10.0
+Latacunga,Cotopaxi,PRODUCE,Sayur & Buah Segar,2,8634.9,741.0,8894.3,-2.9
+Latacunga,Cotopaxi,SCHOOL AND OFFICE SUPPLIES,Alat Tulis & Kantor,2,328.9,122.0,153.0,114.2
+Latacunga,Cotopaxi,SEAFOOD,Ikan & Seafood Segar,2,78.4,6.0,73.0,7.2
+Libertad,Guayas,AUTOMOTIVE,Otomotif,1,65.6,2.0,80.0,-17.8
+Libertad,Guayas,BABY CARE,Kebutuhan Bayi,1,0.7,0.0,0.0,68.0
+Libertad,Guayas,BEAUTY,Kecantikan & Kosmetik,1,19.0,5.0,18.0,5.2
+Libertad,Guayas,BEVERAGES,Minuman Kemasan,1,48328.1,696.0,64111.0,-24.6
+Libertad,Guayas,BOOKS,Buku,1,0.3,0.0,0.0,28.0
+Libertad,Guayas,BREAD/BAKERY,Roti & Kue Segar,1,7389.9,314.0,9088.0,-18.7
+Libertad,Guayas,CELEBRATION,Perlengkapan Pesta,1,120.4,6.0,165.0,-26.9
+Libertad,Guayas,CLEANING,Perlengkapan Kebersihan,1,13789.7,547.0,14525.0,-5.1
+Libertad,Guayas,DAIRY,Susu & Produk Olahan,1,9592.6,542.0,9864.0,-2.8
+Libertad,Guayas,DELI,Makanan Siap Saji (Deli),1,3393.1,269.0,3436.8,-1.3
+Libertad,Guayas,EGGS,Telur Segar,1,2141.1,57.0,2506.0,-14.6
+Libertad,Guayas,FROZEN FOODS,Makanan Beku,1,1285.5,48.0,1680.6,-23.5
+Libertad,Guayas,GROCERY I,Bahan Pokok / Sembako,1,58510.7,1588.0,66351.0,-11.8
+Libertad,Guayas,GROCERY II,Bahan Makanan Tambahan,1,94.9,8.0,158.0,-39.7
+Libertad,Guayas,HARDWARE,Perkakas,1,5.9,0.0,6.0,-1.1
+Libertad,Guayas,HOME AND KITCHEN I,Peralatan Dapur I,1,300.0,21.0,599.0,-49.8
+Libertad,Guayas,HOME AND KITCHEN II,Peralatan Dapur II,1,193.2,30.0,181.0,6.7
+Libertad,Guayas,HOME APPLIANCES,Peralatan Rumah Tangga,1,2.9,0.0,3.0,-2.0
+Libertad,Guayas,HOME CARE,Perawatan Rumah,1,3341.5,180.0,3598.0,-7.1
+Libertad,Guayas,LADIESWEAR,Pakaian Wanita,1,0.6,0.0,0.0,64.0
+Libertad,Guayas,LAWN AND GARDEN,Taman & Pekarangan,1,360.0,26.0,436.0,-17.4
+Libertad,Guayas,LINGERIE,Pakaian Dalam,1,49.4,9.0,65.0,-23.7
+Libertad,Guayas,"LIQUOR,WINE,BEER",Minuman Khusus,1,921.5,50.0,1138.0,-19.0
+Libertad,Guayas,MAGAZINES,Majalah & Bacaan,1,15.3,2.0,21.0,-25.9
+Libertad,Guayas,MEATS,Daging Sapi & Segar,1,3816.8,83.0,4186.0,-8.8
+Libertad,Guayas,PERSONAL CARE,Perawatan Diri,1,3343.5,221.0,3747.0,-10.8
+Libertad,Guayas,PET SUPPLIES,Kebutuhan Hewan Peliharaan,1,36.2,2.0,60.0,-39.1
+Libertad,Guayas,PLAYERS AND ELECTRONICS,Elektronik Ringan,1,74.5,5.0,60.0,23.8
+Libertad,Guayas,POULTRY,Daging Ayam & Unggas,1,1886.9,41.0,2189.6,-13.8
+Libertad,Guayas,PREPARED FOODS,Makanan Matang,1,729.4,10.0,761.9,-4.3
+Libertad,Guayas,PRODUCE,Sayur & Buah Segar,1,21036.0,588.0,24363.7,-13.7
+Libertad,Guayas,SCHOOL AND OFFICE SUPPLIES,Alat Tulis & Kantor,1,91.4,14.0,18.0,386.3
+Libertad,Guayas,SEAFOOD,Ikan & Seafood Segar,1,15.1,2.0,25.0,-38.0
+Loja,Loja,AUTOMOTIVE,Otomotif,1,89.1,0.0,108.0,-17.3
+Loja,Loja,BABY CARE,Kebutuhan Bayi,1,0.2,0.0,0.0,24.0
+Loja,Loja,BEAUTY,Kecantikan & Kosmetik,1,102.5,19.0,133.0,-22.7
+Loja,Loja,BEVERAGES,Minuman Kemasan,1,41812.1,422.0,42227.0,-1.0
+Loja,Loja,BOOKS,Buku,1,0.8,0.0,0.0,80.0
+Loja,Loja,BREAD/BAKERY,Roti & Kue Segar,1,7386.5,164.0,7305.1,1.1
+Loja,Loja,CELEBRATION,Perlengkapan Pesta,1,199.5,0.0,186.0,7.2
+Loja,Loja,CLEANING,Perlengkapan Kebersihan,1,17135.6,216.0,14534.0,17.9
+Loja,Loja,DAIRY,Susu & Produk Olahan,1,12277.9,263.0,12234.0,0.4
+Loja,Loja,DELI,Makanan Siap Saji (Deli),1,2435.6,235.0,2248.1,8.3
+Loja,Loja,EGGS,Telur Segar,1,1434.0,47.0,1426.0,0.6
+Loja,Loja,FROZEN FOODS,Makanan Beku,1,1689.6,2.0,1787.4,-5.5
+Loja,Loja,GROCERY I,Bahan Pokok / Sembako,1,59105.1,809.0,57835.0,2.2
+Loja,Loja,GROCERY II,Bahan Makanan Tambahan,1,393.3,1.0,459.0,-14.3
+Loja,Loja,HARDWARE,Perkakas,1,20.5,0.0,19.0,7.5
+Loja,Loja,HOME AND KITCHEN I,Peralatan Dapur I,1,467.5,18.0,727.0,-35.6
+Loja,Loja,HOME AND KITCHEN II,Peralatan Dapur II,1,641.2,35.0,1041.0,-38.4
+Loja,Loja,HOME APPLIANCES,Peralatan Rumah Tangga,1,1.4,0.0,0.0,145.0
+Loja,Loja,HOME CARE,Perawatan Rumah,1,5016.1,104.0,5197.0,-3.5
+Loja,Loja,LADIESWEAR,Pakaian Wanita,1,328.4,0.0,375.0,-12.4
+Loja,Loja,LAWN AND GARDEN,Taman & Pekarangan,1,280.1,28.0,279.0,0.4
+Loja,Loja,LINGERIE,Pakaian Dalam,1,135.8,5.0,162.0,-16.1
+Loja,Loja,"LIQUOR,WINE,BEER",Minuman Khusus,1,1405.3,77.0,1881.0,-25.3
+Loja,Loja,MAGAZINES,Majalah & Bacaan,1,149.9,0.0,208.0,-27.8
+Loja,Loja,MEATS,Daging Sapi & Segar,1,2639.7,66.0,2815.5,-6.2
+Loja,Loja,PERSONAL CARE,Perawatan Diri,1,5812.3,202.0,6463.0,-10.1
+Loja,Loja,PET SUPPLIES,Kebutuhan Hewan Peliharaan,1,111.3,0.0,138.0,-19.2
+Loja,Loja,PLAYERS AND ELECTRONICS,Elektronik Ringan,1,150.7,3.0,175.0,-13.8
+Loja,Loja,POULTRY,Daging Ayam & Unggas,1,2123.5,52.0,2170.6,-2.2
+Loja,Loja,PREPARED FOODS,Makanan Matang,1,1237.4,0.0,1325.4,-6.6
+Loja,Loja,PRODUCE,Sayur & Buah Segar,1,33109.8,652.0,33983.7,-2.6
+Loja,Loja,SCHOOL AND OFFICE SUPPLIES,Alat Tulis & Kantor,1,24.8,14.0,79.0,-67.8
+Loja,Loja,SEAFOOD,Ikan & Seafood Segar,1,252.8,15.0,261.7,-3.4
+Machala,El Oro,AUTOMOTIVE,Otomotif,2,152.1,0.0,193.0,-21.1
+Machala,El Oro,BABY CARE,Kebutuhan Bayi,2,4.4,0.0,2.0,78.7
+Machala,El Oro,BEAUTY,Kecantikan & Kosmetik,2,133.5,26.0,199.0,-32.8
+Machala,El Oro,BEVERAGES,Minuman Kemasan,2,106735.7,807.0,122688.0,-13.0
+Machala,El Oro,BOOKS,Buku,2,0.6,0.0,0.0,62.0
+Machala,El Oro,BREAD/BAKERY,Roti & Kue Segar,2,14071.8,373.0,15563.2,-9.6
+Machala,El Oro,CELEBRATION,Perlengkapan Pesta,2,289.1,2.0,334.0,-13.4
+Machala,El Oro,CLEANING,Perlengkapan Kebersihan,2,46612.1,521.0,46799.0,-0.4
+Machala,El Oro,DAIRY,Susu & Produk Olahan,2,21479.9,723.0,22574.0,-4.8
+Machala,El Oro,DELI,Makanan Siap Saji (Deli),2,8113.8,443.0,8008.4,1.3
+Machala,El Oro,EGGS,Telur Segar,2,4623.5,85.0,5368.0,-13.9
+Machala,El Oro,FROZEN FOODS,Makanan Beku,2,3170.8,34.0,3487.8,-9.1
+Machala,El Oro,GROCERY I,Bahan Pokok / Sembako,2,142134.8,1772.0,163069.0,-12.8
+Machala,El Oro,GROCERY II,Bahan Makanan Tambahan,2,640.0,5.0,822.0,-22.1
+Machala,El Oro,HARDWARE,Perkakas,2,35.4,0.0,68.0,-47.3
+Machala,El Oro,HOME AND KITCHEN I,Peralatan Dapur I,2,755.8,21.0,932.0,-18.9
+Machala,El Oro,HOME AND KITCHEN II,Peralatan Dapur II,2,830.8,39.0,967.0,-14.1
+Machala,El Oro,HOME APPLIANCES,Peralatan Rumah Tangga,2,6.4,0.0,3.0,84.2
+Machala,El Oro,HOME CARE,Perawatan Rumah,2,9796.2,221.0,11382.0,-13.9
+Machala,El Oro,LADIESWEAR,Pakaian Wanita,2,243.8,0.0,302.0,-19.2
+Machala,El Oro,LAWN AND GARDEN,Taman & Pekarangan,2,336.8,42.0,263.0,28.0
+Machala,El Oro,LINGERIE,Pakaian Dalam,2,247.4,10.0,294.0,-15.8
+Machala,El Oro,"LIQUOR,WINE,BEER",Minuman Khusus,2,2148.8,67.0,2501.0,-14.1
+Machala,El Oro,MAGAZINES,Majalah & Bacaan,2,191.3,0.0,245.0,-21.8
+Machala,El Oro,MEATS,Daging Sapi & Segar,2,5666.4,128.0,6162.3,-8.0
+Machala,El Oro,PERSONAL CARE,Perawatan Diri,2,10458.4,359.0,11983.0,-12.7
+Machala,El Oro,PET SUPPLIES,Kebutuhan Hewan Peliharaan,2,212.8,1.0,288.0,-26.0
+Machala,El Oro,PLAYERS AND ELECTRONICS,Elektronik Ringan,2,254.1,4.0,332.0,-23.4
+Machala,El Oro,POULTRY,Daging Ayam & Unggas,2,5950.8,90.0,6177.2,-3.7
+Machala,El Oro,PREPARED FOODS,Makanan Matang,2,1745.8,0.0,1971.5,-11.4
+Machala,El Oro,PRODUCE,Sayur & Buah Segar,2,52399.5,1096.0,55339.9,-5.3
+Machala,El Oro,SCHOOL AND OFFICE SUPPLIES,Alat Tulis & Kantor,2,63.9,27.0,9.0,548.8
+Machala,El Oro,SEAFOOD,Ikan & Seafood Segar,2,173.1,9.0,213.1,-18.7
+Manta,Manabi,AUTOMOTIVE,Otomotif,2,273.0,0.0,344.0,-20.6
+Manta,Manabi,BABY CARE,Kebutuhan Bayi,2,1.7,0.0,0.0,170.0
+Manta,Manabi,BEAUTY,Kecantikan & Kosmetik,2,170.4,30.0,207.0,-17.6
+Manta,Manabi,BEVERAGES,Minuman Kemasan,2,100867.5,819.0,107588.0,-6.2
+Manta,Manabi,BOOKS,Buku,2,1.2,0.0,0.0,117.0
+Manta,Manabi,BREAD/BAKERY,Roti & Kue Segar,2,18658.4,361.0,22055.8,-15.4
+Manta,Manabi,CELEBRATION,Perlengkapan Pesta,2,285.7,0.0,356.0,-19.7
+Manta,Manabi,CLEANING,Perlengkapan Kebersihan,2,36884.6,390.0,40549.0,-9.0
+Manta,Manabi,DAIRY,Susu & Produk Olahan,2,24506.3,572.0,27791.0,-11.8
+Manta,Manabi,DELI,Makanan Siap Saji (Deli),2,9270.7,531.0,9444.7,-1.8
+Manta,Manabi,EGGS,Telur Segar,2,4284.6,105.0,5211.0,-17.8
+Manta,Manabi,FROZEN FOODS,Makanan Beku,2,5812.5,8.0,7833.0,-25.8
+Manta,Manabi,GROCERY I,Bahan Pokok / Sembako,2,143099.0,1551.0,151095.0,-5.3
+Manta,Manabi,GROCERY II,Bahan Makanan Tambahan,2,924.1,0.0,1145.0,-19.3
+Manta,Manabi,HARDWARE,Perkakas,2,52.8,0.0,82.0,-35.2
+Manta,Manabi,HOME AND KITCHEN I,Peralatan Dapur I,2,893.1,20.0,1507.0,-40.7
+Manta,Manabi,HOME AND KITCHEN II,Peralatan Dapur II,2,1024.7,60.0,1232.0,-16.8
+Manta,Manabi,HOME APPLIANCES,Peralatan Rumah Tangga,2,7.4,0.0,5.0,39.2
+Manta,Manabi,HOME CARE,Perawatan Rumah,2,9219.7,176.0,9078.0,1.6
+Manta,Manabi,LADIESWEAR,Pakaian Wanita,2,171.0,0.0,262.0,-34.6
+Manta,Manabi,LAWN AND GARDEN,Taman & Pekarangan,2,1054.8,62.0,1072.0,-1.6
+Manta,Manabi,LINGERIE,Pakaian Dalam,2,190.2,8.0,310.0,-38.5
+Manta,Manabi,"LIQUOR,WINE,BEER",Minuman Khusus,2,4724.4,137.0,5862.0,-19.4
+Manta,Manabi,MAGAZINES,Majalah & Bacaan,2,185.7,0.0,248.0,-25.0
+Manta,Manabi,MEATS,Daging Sapi & Segar,2,11959.7,189.0,13028.9,-8.2
+Manta,Manabi,PERSONAL CARE,Perawatan Diri,2,8858.3,333.0,9881.0,-10.3
+Manta,Manabi,PET SUPPLIES,Kebutuhan Hewan Peliharaan,2,298.5,0.0,342.0,-12.7
+Manta,Manabi,PLAYERS AND ELECTRONICS,Elektronik Ringan,2,454.3,2.0,548.0,-17.1
+Manta,Manabi,POULTRY,Daging Ayam & Unggas,2,10463.3,140.0,11204.9,-6.6
+Manta,Manabi,PREPARED FOODS,Makanan Matang,2,2741.6,0.0,3292.5,-16.7
+Manta,Manabi,PRODUCE,Sayur & Buah Segar,2,106224.1,1298.0,112377.5,-5.5
+Manta,Manabi,SCHOOL AND OFFICE SUPPLIES,Alat Tulis & Kantor,2,85.4,25.0,101.0,-15.3
+Manta,Manabi,SEAFOOD,Ikan & Seafood Segar,2,177.6,18.0,212.2,-16.2
+Playas,Guayas,AUTOMOTIVE,Otomotif,1,59.9,0.0,62.0,-3.3
+Playas,Guayas,BABY CARE,Kebutuhan Bayi,1,0.3,0.0,0.0,32.0
+Playas,Guayas,BEAUTY,Kecantikan & Kosmetik,1,6.6,4.0,11.0,-36.5
+Playas,Guayas,BEVERAGES,Minuman Kemasan,1,21865.8,375.0,25360.0,-13.8
+Playas,Guayas,BOOKS,Buku,1,0.0,0.0,0.0,1.0
+Playas,Guayas,BREAD/BAKERY,Roti & Kue Segar,1,1518.0,120.0,1957.0,-22.4
+Playas,Guayas,CELEBRATION,Perlengkapan Pesta,1,38.8,1.0,39.0,-0.6
+Playas,Guayas,CLEANING,Perlengkapan Kebersihan,1,7371.9,288.0,7609.0,-3.1
+Playas,Guayas,DAIRY,Susu & Produk Olahan,1,2909.0,286.0,2899.0,0.3
+Playas,Guayas,DELI,Makanan Siap Saji (Deli),1,1410.3,98.0,1595.0,-11.6
+Playas,Guayas,EGGS,Telur Segar,1,2224.6,38.0,2648.0,-16.0
+Playas,Guayas,FROZEN FOODS,Makanan Beku,1,608.2,18.0,947.7,-35.8
+Playas,Guayas,GROCERY I,Bahan Pokok / Sembako,1,28986.6,867.0,32648.0,-11.2
+Playas,Guayas,GROCERY II,Bahan Makanan Tambahan,1,67.4,8.0,114.0,-40.5
+Playas,Guayas,HARDWARE,Perkakas,1,5.0,0.0,11.0,-50.2
+Playas,Guayas,HOME AND KITCHEN I,Peralatan Dapur I,1,134.9,7.0,162.0,-16.6
+Playas,Guayas,HOME AND KITCHEN II,Peralatan Dapur II,1,108.4,7.0,95.0,13.9
+Playas,Guayas,HOME APPLIANCES,Peralatan Rumah Tangga,1,2.2,0.0,2.0,7.0
+Playas,Guayas,HOME CARE,Perawatan Rumah,1,1596.4,98.0,1615.0,-1.1
+Playas,Guayas,LADIESWEAR,Pakaian Wanita,1,0.3,0.0,0.0,26.0
+Playas,Guayas,LAWN AND GARDEN,Taman & Pekarangan,1,20.9,16.0,0.0,2089.0
+Playas,Guayas,LINGERIE,Pakaian Dalam,1,14.0,5.0,4.0,199.2
+Playas,Guayas,"LIQUOR,WINE,BEER",Minuman Khusus,1,488.6,35.0,893.0,-45.2
+Playas,Guayas,MAGAZINES,Majalah & Bacaan,1,7.2,0.0,14.0,-45.0
+Playas,Guayas,MEATS,Daging Sapi & Segar,1,3103.0,60.0,3223.6,-3.7
+Playas,Guayas,PERSONAL CARE,Perawatan Diri,1,1358.6,129.0,1382.0,-1.7
+Playas,Guayas,PET SUPPLIES,Kebutuhan Hewan Peliharaan,1,10.4,0.0,15.0,-29.0
+Playas,Guayas,PLAYERS AND ELECTRONICS,Elektronik Ringan,1,15.1,1.0,19.0,-19.6
+Playas,Guayas,POULTRY,Daging Ayam & Unggas,1,804.6,18.0,917.3,-12.3
+Playas,Guayas,PREPARED FOODS,Makanan Matang,1,253.2,0.0,317.0,-20.1
+Playas,Guayas,PRODUCE,Sayur & Buah Segar,1,5991.3,392.0,6646.5,-9.9
+Playas,Guayas,SCHOOL AND OFFICE SUPPLIES,Alat Tulis & Kantor,1,20.7,14.0,1.0,984.5
+Playas,Guayas,SEAFOOD,Ikan & Seafood Segar,1,7.0,1.0,22.0,-65.0
+Puyo,Pastaza,AUTOMOTIVE,Otomotif,1,66.9,0.0,80.0,-16.1
+Puyo,Pastaza,BABY CARE,Kebutuhan Bayi,1,2.6,0.0,5.0,-39.2
+Puyo,Pastaza,BEAUTY,Kecantikan & Kosmetik,1,22.5,5.0,42.0,-45.4
+Puyo,Pastaza,BEVERAGES,Minuman Kemasan,1,24243.6,331.0,31554.0,-23.2
+Puyo,Pastaza,BOOKS,Buku,1,0.2,0.0,0.0,18.0
+Puyo,Pastaza,BREAD/BAKERY,Roti & Kue Segar,1,2243.8,129.0,2305.0,-2.7
+Puyo,Pastaza,CELEBRATION,Perlengkapan Pesta,1,109.1,0.0,116.0,-5.9
+Puyo,Pastaza,CLEANING,Perlengkapan Kebersihan,1,10091.5,280.0,13104.0,-23.0
+Puyo,Pastaza,DAIRY,Susu & Produk Olahan,1,4897.7,405.0,5281.0,-7.3
+Puyo,Pastaza,DELI,Makanan Siap Saji (Deli),1,2422.8,180.0,2349.0,3.1
+Puyo,Pastaza,EGGS,Telur Segar,1,778.8,37.0,926.0,-15.9
+Puyo,Pastaza,FROZEN FOODS,Makanan Beku,1,770.2,30.0,987.6,-22.0
+Puyo,Pastaza,GROCERY I,Bahan Pokok / Sembako,1,37551.9,932.0,43450.0,-13.6
+Puyo,Pastaza,GROCERY II,Bahan Makanan Tambahan,1,92.7,3.0,123.0,-24.5
+Puyo,Pastaza,HARDWARE,Perkakas,1,9.6,0.0,18.0,-44.2
+Puyo,Pastaza,HOME AND KITCHEN I,Peralatan Dapur I,1,351.8,18.0,396.0,-11.1
+Puyo,Pastaza,HOME AND KITCHEN II,Peralatan Dapur II,1,254.9,17.0,311.0,-18.0
+Puyo,Pastaza,HOME APPLIANCES,Peralatan Rumah Tangga,1,2.0,0.0,0.0,203.0
+Puyo,Pastaza,HOME CARE,Perawatan Rumah,1,2544.5,126.0,2944.0,-13.6
+Puyo,Pastaza,LADIESWEAR,Pakaian Wanita,1,11.2,0.0,4.0,143.8
+Puyo,Pastaza,LAWN AND GARDEN,Taman & Pekarangan,1,19.8,16.0,0.0,1985.0
+Puyo,Pastaza,LINGERIE,Pakaian Dalam,1,67.5,2.0,69.0,-2.2
+Puyo,Pastaza,"LIQUOR,WINE,BEER",Minuman Khusus,1,727.8,34.0,1877.0,-61.2
+Puyo,Pastaza,MAGAZINES,Majalah & Bacaan,1,36.7,0.0,46.0,-19.8
+Puyo,Pastaza,MEATS,Daging Sapi & Segar,1,1553.3,44.0,1825.1,-14.9
+Puyo,Pastaza,PERSONAL CARE,Perawatan Diri,1,2340.8,149.0,2623.0,-10.8
+Puyo,Pastaza,PET SUPPLIES,Kebutuhan Hewan Peliharaan,1,15.9,0.0,23.0,-29.5
+Puyo,Pastaza,PLAYERS AND ELECTRONICS,Elektronik Ringan,1,81.2,0.0,109.0,-25.3
+Puyo,Pastaza,POULTRY,Daging Ayam & Unggas,1,1995.5,20.0,2395.5,-16.7
+Puyo,Pastaza,PREPARED FOODS,Makanan Matang,1,490.2,1.0,458.0,7.0
+Puyo,Pastaza,PRODUCE,Sayur & Buah Segar,1,7220.4,411.0,8223.8,-12.2
+Puyo,Pastaza,SCHOOL AND OFFICE SUPPLIES,Alat Tulis & Kantor,1,252.1,82.0,62.0,301.8
+Puyo,Pastaza,SEAFOOD,Ikan & Seafood Segar,1,23.8,2.0,31.0,-22.5
+Quevedo,Los Rios,AUTOMOTIVE,Otomotif,1,121.5,7.0,121.0,0.4
+Quevedo,Los Rios,BABY CARE,Kebutuhan Bayi,1,0.4,0.0,0.0,44.0
+Quevedo,Los Rios,BEAUTY,Kecantikan & Kosmetik,1,23.9,5.0,39.0,-37.8
+Quevedo,Los Rios,BEVERAGES,Minuman Kemasan,1,31955.6,597.0,37679.0,-15.2
+Quevedo,Los Rios,BOOKS,Buku,1,0.1,0.0,0.0,6.0
+Quevedo,Los Rios,BREAD/BAKERY,Roti & Kue Segar,1,3757.6,224.0,3763.0,-0.1
+Quevedo,Los Rios,CELEBRATION,Perlengkapan Pesta,1,106.3,7.0,135.0,-21.1
+Quevedo,Los Rios,CLEANING,Perlengkapan Kebersihan,1,15532.8,461.0,16967.0,-8.5
+Quevedo,Los Rios,DAIRY,Susu & Produk Olahan,1,6605.5,548.0,6894.0,-4.2
+Quevedo,Los Rios,DELI,Makanan Siap Saji (Deli),1,2825.3,229.0,3040.0,-7.1
+Quevedo,Los Rios,EGGS,Telur Segar,1,2466.7,58.0,3731.0,-33.9
+Quevedo,Los Rios,FROZEN FOODS,Makanan Beku,1,964.4,36.0,1076.0,-10.4
+Quevedo,Los Rios,GROCERY I,Bahan Pokok / Sembako,1,46599.8,1443.0,50594.0,-7.9
+Quevedo,Los Rios,GROCERY II,Bahan Makanan Tambahan,1,44.3,4.0,65.0,-31.3
+Quevedo,Los Rios,HARDWARE,Perkakas,1,7.3,0.0,10.0,-24.5
+Quevedo,Los Rios,HOME AND KITCHEN I,Peralatan Dapur I,1,405.3,23.0,530.0,-23.5
+Quevedo,Los Rios,HOME AND KITCHEN II,Peralatan Dapur II,1,254.8,21.0,272.0,-6.3
+Quevedo,Los Rios,HOME APPLIANCES,Peralatan Rumah Tangga,1,2.8,0.0,4.0,-23.6
+Quevedo,Los Rios,HOME CARE,Perawatan Rumah,1,3372.4,181.0,3730.0,-9.6
+Quevedo,Los Rios,LADIESWEAR,Pakaian Wanita,1,0.4,0.0,0.0,36.0
+Quevedo,Los Rios,LAWN AND GARDEN,Taman & Pekarangan,1,19.6,16.0,0.0,1962.0
+Quevedo,Los Rios,LINGERIE,Pakaian Dalam,1,199.9,15.0,209.0,-4.3
+Quevedo,Los Rios,"LIQUOR,WINE,BEER",Minuman Khusus,1,497.9,30.0,636.0,-21.7
+Quevedo,Los Rios,MAGAZINES,Majalah & Bacaan,1,22.6,2.0,26.0,-12.4
+Quevedo,Los Rios,MEATS,Daging Sapi & Segar,1,4177.8,60.0,4166.8,0.3
+Quevedo,Los Rios,PERSONAL CARE,Perawatan Diri,1,3179.7,215.0,3616.0,-12.1
+Quevedo,Los Rios,PET SUPPLIES,Kebutuhan Hewan Peliharaan,1,25.4,2.0,36.0,-28.6
+Quevedo,Los Rios,PLAYERS AND ELECTRONICS,Elektronik Ringan,1,69.7,1.0,60.0,15.9
+Quevedo,Los Rios,POULTRY,Daging Ayam & Unggas,1,3247.7,50.0,3950.2,-17.8
+Quevedo,Los Rios,PREPARED FOODS,Makanan Matang,1,436.0,6.0,493.0,-11.5
+Quevedo,Los Rios,PRODUCE,Sayur & Buah Segar,1,20037.0,510.0,22669.8,-11.6
+Quevedo,Los Rios,SCHOOL AND OFFICE SUPPLIES,Alat Tulis & Kantor,1,23.1,14.0,0.0,2314.0
+Quevedo,Los Rios,SEAFOOD,Ikan & Seafood Segar,1,16.4,3.0,11.0,45.2
+Quito,Pichincha,AUTOMOTIVE,Otomotif,18,2261.9,4.0,2783.0,-18.7
+Quito,Pichincha,BABY CARE,Kebutuhan Bayi,18,38.0,0.0,67.0,-42.7
+Quito,Pichincha,BEAUTY,Kecantikan & Kosmetik,18,2471.4,325.0,3320.0,-25.6
+Quito,Pichincha,BEVERAGES,Minuman Kemasan,18,1389129.4,7740.0,1.364114e+06,1.8
+Quito,Pichincha,BOOKS,Buku,18,21.9,0.0,6.0,226.9
+Quito,Pichincha,BREAD/BAKERY,Roti & Kue Segar,18,211246.9,3458.0,214733.5,-1.6
+Quito,Pichincha,CELEBRATION,Perlengkapan Pesta,18,4718.6,5.0,4677.0,0.9
+Quito,Pichincha,CLEANING,Perlengkapan Kebersihan,18,429164.0,4564.0,440705.0,-2.6
+Quito,Pichincha,DAIRY,Susu & Produk Olahan,18,362200.2,6650.0,362156.0,0.0
+Quito,Pichincha,DELI,Makanan Siap Saji (Deli),18,120585.2,4716.0,126211.1,-4.5
+Quito,Pichincha,EGGS,Telur Segar,18,68282.2,1026.0,73236.0,-6.8
+Quito,Pichincha,FROZEN FOODS,Makanan Beku,18,50636.4,249.0,55103.6,-8.1
+Quito,Pichincha,GROCERY I,Bahan Pokok / Sembako,18,1699241.8,16314.0,1.7747164e+06,-4.3
+Quito,Pichincha,GROCERY II,Bahan Makanan Tambahan,18,11652.9,39.0,12378.0,-5.9
+Quito,Pichincha,HARDWARE,Perkakas,18,446.8,2.0,561.0,-20.3
+Quito,Pichincha,HOME AND KITCHEN I,Peralatan Dapur I,18,9676.0,250.0,12292.0,-21.3
+Quito,Pichincha,HOME AND KITCHEN II,Peralatan Dapur II,18,11495.6,605.0,13234.0,-13.1
+Quito,Pichincha,HOME APPLIANCES,Peralatan Rumah Tangga,18,119.8,0.0,84.0,42.1
+Quito,Pichincha,HOME CARE,Perawatan Rumah,18,114308.5,2175.0,113502.0,0.7
+Quito,Pichincha,LADIESWEAR,Pakaian Wanita,18,6161.8,628.0,5369.0,14.8
+Quito,Pichincha,LAWN AND GARDEN,Taman & Pekarangan,18,5931.2,472.0,6179.0,-4.0
+Quito,Pichincha,LINGERIE,Pakaian Dalam,18,3333.1,718.0,3267.0,2.0
+Quito,Pichincha,"LIQUOR,WINE,BEER",Minuman Khusus,18,37352.7,1112.0,38230.0,-2.3
+Quito,Pichincha,MAGAZINES,Majalah & Bacaan,18,2696.5,1.0,3464.0,-22.2
+Quito,Pichincha,MEATS,Daging Sapi & Segar,18,161379.2,1635.0,171128.4,-5.7
+Quito,Pichincha,PERSONAL CARE,Perawatan Diri,18,114699.0,3651.0,130697.0,-12.2
+Quito,Pichincha,PET SUPPLIES,Kebutuhan Hewan Peliharaan,18,3703.0,2.0,4003.0,-7.5
+Quito,Pichincha,PLAYERS AND ELECTRONICS,Elektronik Ringan,18,5015.1,72.0,5523.0,-9.2
+Quito,Pichincha,POULTRY,Daging Ayam & Unggas,18,183802.2,1317.0,192226.0,-4.4
+Quito,Pichincha,PREPARED FOODS,Makanan Matang,18,36335.9,17.0,38519.9,-5.7
+Quito,Pichincha,PRODUCE,Sayur & Buah Segar,18,1097809.3,11715.0,1.0733344e+06,2.3
+Quito,Pichincha,SCHOOL AND OFFICE SUPPLIES,Alat Tulis & Kantor,18,18035.5,1804.0,44121.0,-59.1
+Quito,Pichincha,SEAFOOD,Ikan & Seafood Segar,18,11821.7,265.0,12493.7,-5.4
+Riobamba,Chimborazo,AUTOMOTIVE,Otomotif,1,52.1,0.0,58.0,-10.0
+Riobamba,Chimborazo,BABY CARE,Kebutuhan Bayi,1,0.2,0.0,0.0,18.0
+Riobamba,Chimborazo,BEAUTY,Kecantikan & Kosmetik,1,29.0,12.0,39.0,-25.0
+Riobamba,Chimborazo,BEVERAGES,Minuman Kemasan,1,22401.3,332.0,27528.0,-18.6
+Riobamba,Chimborazo,BOOKS,Buku,1,0.2,0.0,0.0,15.0
+Riobamba,Chimborazo,BREAD/BAKERY,Roti & Kue Segar,1,2604.5,123.0,2755.0,-5.5
+Riobamba,Chimborazo,CELEBRATION,Perlengkapan Pesta,1,99.5,0.0,173.0,-42.3
+Riobamba,Chimborazo,CLEANING,Perlengkapan Kebersihan,1,19354.1,300.0,22388.0,-13.6
+Riobamba,Chimborazo,DAIRY,Susu & Produk Olahan,1,6096.1,382.0,6158.0,-1.0
+Riobamba,Chimborazo,DELI,Makanan Siap Saji (Deli),1,3899.1,161.0,4166.0,-6.4
+Riobamba,Chimborazo,EGGS,Telur Segar,1,549.4,32.0,610.0,-9.9
+Riobamba,Chimborazo,FROZEN FOODS,Makanan Beku,1,651.8,30.0,716.9,-9.1
+Riobamba,Chimborazo,GROCERY I,Bahan Pokok / Sembako,1,44119.3,888.0,49859.0,-11.5
+Riobamba,Chimborazo,GROCERY II,Bahan Makanan Tambahan,1,102.1,3.0,64.0,58.6
+Riobamba,Chimborazo,HARDWARE,Perkakas,1,5.6,0.0,5.0,10.5
+Riobamba,Chimborazo,HOME AND KITCHEN I,Peralatan Dapur I,1,174.2,8.0,153.0,13.8
+Riobamba,Chimborazo,HOME AND KITCHEN II,Peralatan Dapur II,1,304.4,15.0,370.0,-17.7
+Riobamba,Chimborazo,HOME APPLIANCES,Peralatan Rumah Tangga,1,2.5,0.0,1.0,73.5
+Riobamba,Chimborazo,HOME CARE,Perawatan Rumah,1,3226.1,111.0,3289.0,-1.9
+Riobamba,Chimborazo,LADIESWEAR,Pakaian Wanita,1,10.8,0.0,15.0,-26.1
+Riobamba,Chimborazo,LAWN AND GARDEN,Taman & Pekarangan,1,19.0,16.0,0.0,1897.0
+Riobamba,Chimborazo,LINGERIE,Pakaian Dalam,1,50.1,4.0,55.0,-8.7
+Riobamba,Chimborazo,"LIQUOR,WINE,BEER",Minuman Khusus,1,280.8,13.0,254.0,10.5
+Riobamba,Chimborazo,MAGAZINES,Majalah & Bacaan,1,23.0,0.0,34.0,-31.3
+Riobamba,Chimborazo,MEATS,Daging Sapi & Segar,1,3932.3,39.0,4095.4,-4.0
+Riobamba,Chimborazo,PERSONAL CARE,Perawatan Diri,1,3847.2,165.0,4400.0,-12.6
+Riobamba,Chimborazo,PET SUPPLIES,Kebutuhan Hewan Peliharaan,1,15.5,0.0,15.0,3.2
+Riobamba,Chimborazo,PLAYERS AND ELECTRONICS,Elektronik Ringan,1,67.9,0.0,91.0,-25.1
+Riobamba,Chimborazo,POULTRY,Daging Ayam & Unggas,1,1283.4,19.0,1396.1,-8.1
+Riobamba,Chimborazo,PREPARED FOODS,Makanan Matang,1,1135.4,0.0,1521.0,-25.3
+Riobamba,Chimborazo,PRODUCE,Sayur & Buah Segar,1,6262.2,399.0,6310.7,-0.8
+Riobamba,Chimborazo,SCHOOL AND OFFICE SUPPLIES,Alat Tulis & Kantor,1,120.7,51.0,50.0,138.6
+Riobamba,Chimborazo,SEAFOOD,Ikan & Seafood Segar,1,62.6,4.0,78.0,-19.5
+Salinas,Santa Elena,AUTOMOTIVE,Otomotif,1,20.6,0.0,56.0,-62.1
+Salinas,Santa Elena,BABY CARE,Kebutuhan Bayi,1,0.2,0.0,2.0,-61.0
+Salinas,Santa Elena,BEAUTY,Kecantikan & Kosmetik,1,20.5,12.0,76.0,-72.0
+Salinas,Santa Elena,BEVERAGES,Minuman Kemasan,1,12556.1,364.0,38771.0,-67.6
+Salinas,Santa Elena,BOOKS,Buku,1,0.0,0.0,0.0,0.0
+Salinas,Santa Elena,BREAD/BAKERY,Roti & Kue Segar,1,1982.5,175.0,7098.8,-72.1
+Salinas,Santa Elena,CELEBRATION,Perlengkapan Pesta,1,41.7,0.0,137.0,-69.1
+Salinas,Santa Elena,CLEANING,Perlengkapan Kebersihan,1,2181.5,152.0,7771.0,-71.9
+Salinas,Santa Elena,DAIRY,Susu & Produk Olahan,1,3226.2,278.0,10692.0,-69.8
+Salinas,Santa Elena,DELI,Makanan Siap Saji (Deli),1,728.0,217.0,2702.0,-73.0
+Salinas,Santa Elena,EGGS,Telur Segar,1,355.0,52.0,2330.0,-84.7
+Salinas,Santa Elena,FROZEN FOODS,Makanan Beku,1,273.0,2.0,2071.4,-86.8
+Salinas,Santa Elena,GROCERY I,Bahan Pokok / Sembako,1,11931.2,605.0,33667.0,-64.6
+Salinas,Santa Elena,GROCERY II,Bahan Makanan Tambahan,1,67.2,0.0,423.0,-83.9
+Salinas,Santa Elena,HARDWARE,Perkakas,1,4.2,0.0,26.0,-80.9
+Salinas,Santa Elena,HOME AND KITCHEN I,Peralatan Dapur I,1,73.4,4.0,367.0,-79.8
+Salinas,Santa Elena,HOME AND KITCHEN II,Peralatan Dapur II,1,86.4,27.0,296.0,-70.6
+Salinas,Santa Elena,HOME APPLIANCES,Peralatan Rumah Tangga,1,0.1,0.0,0.0,14.0
+Salinas,Santa Elena,HOME CARE,Perawatan Rumah,1,478.2,57.0,1841.0,-74.0
+Salinas,Santa Elena,LADIESWEAR,Pakaian Wanita,1,0.1,0.0,0.0,10.0
+Salinas,Santa Elena,LAWN AND GARDEN,Taman & Pekarangan,1,140.5,34.0,382.0,-63.1
+Salinas,Santa Elena,LINGERIE,Pakaian Dalam,1,26.2,5.0,78.0,-65.6
+Salinas,Santa Elena,"LIQUOR,WINE,BEER",Minuman Khusus,1,808.5,62.0,4868.0,-83.4
+Salinas,Santa Elena,MAGAZINES,Majalah & Bacaan,1,34.4,0.0,190.0,-81.5
+Salinas,Santa Elena,MEATS,Daging Sapi & Segar,1,624.6,82.0,3876.6,-83.9
+Salinas,Santa Elena,PERSONAL CARE,Perawatan Diri,1,569.9,140.0,1960.0,-70.9
+Salinas,Santa Elena,PET SUPPLIES,Kebutuhan Hewan Peliharaan,1,38.4,0.0,90.0,-56.7
+Salinas,Santa Elena,PLAYERS AND ELECTRONICS,Elektronik Ringan,1,42.9,3.0,123.0,-64.6
+Salinas,Santa Elena,POULTRY,Daging Ayam & Unggas,1,497.5,63.0,3317.6,-85.0
+Salinas,Santa Elena,PREPARED FOODS,Makanan Matang,1,133.3,0.0,690.0,-80.6
+Salinas,Santa Elena,PRODUCE,Sayur & Buah Segar,1,6357.9,568.0,30904.1,-79.4
+Salinas,Santa Elena,SCHOOL AND OFFICE SUPPLIES,Alat Tulis & Kantor,1,11.8,13.0,17.0,-29.1
+Salinas,Santa Elena,SEAFOOD,Ikan & Seafood Segar,1,24.7,8.0,98.0,-74.1
+Santo Domingo,Santo Domingo de los Tsachilas,AUTOMOTIVE,Otomotif,3,297.1,3.0,376.0,-20.9
+Santo Domingo,Santo Domingo de los Tsachilas,BABY CARE,Kebutuhan Bayi,3,10.9,0.0,18.0,-37.3
+Santo Domingo,Santo Domingo de los Tsachilas,BEAUTY,Kecantikan & Kosmetik,3,165.1,29.0,234.0,-29.3
+Santo Domingo,Santo Domingo de los Tsachilas,BEVERAGES,Minuman Kemasan,3,94282.9,1283.0,111549.0,-15.5
+Santo Domingo,Santo Domingo de los Tsachilas,BOOKS,Buku,3,1.4,0.0,0.0,136.0
+Santo Domingo,Santo Domingo de los Tsachilas,BREAD/BAKERY,Roti & Kue Segar,3,14677.6,580.0,15606.7,-6.0
+Santo Domingo,Santo Domingo de los Tsachilas,CELEBRATION,Perlengkapan Pesta,3,489.4,2.0,624.0,-21.5
+Santo Domingo,Santo Domingo de los Tsachilas,CLEANING,Perlengkapan Kebersihan,3,51414.2,1073.0,54352.0,-5.4
+Santo Domingo,Santo Domingo de los Tsachilas,DAIRY,Susu & Produk Olahan,3,21591.7,1161.0,23154.0,-6.7
+Santo Domingo,Santo Domingo de los Tsachilas,DELI,Makanan Siap Saji (Deli),3,10947.4,719.0,11796.2,-7.2
+Santo Domingo,Santo Domingo de los Tsachilas,EGGS,Telur Segar,3,7112.0,149.0,8878.0,-19.9
+Santo Domingo,Santo Domingo de los Tsachilas,FROZEN FOODS,Makanan Beku,3,3124.2,72.0,3610.4,-13.5
+Santo Domingo,Santo Domingo de los Tsachilas,GROCERY I,Bahan Pokok / Sembako,3,141579.8,3054.0,158096.5,-10.4
+Santo Domingo,Santo Domingo de los Tsachilas,GROCERY II,Bahan Makanan Tambahan,3,738.6,15.0,1061.0,-30.4
+Santo Domingo,Santo Domingo de los Tsachilas,HARDWARE,Perkakas,3,28.9,0.0,35.0,-17.0
+Santo Domingo,Santo Domingo de los Tsachilas,HOME AND KITCHEN I,Peralatan Dapur I,3,1024.4,43.0,1341.0,-23.6
+Santo Domingo,Santo Domingo de los Tsachilas,HOME AND KITCHEN II,Peralatan Dapur II,3,1049.2,82.0,1053.0,-0.4
+Santo Domingo,Santo Domingo de los Tsachilas,HOME APPLIANCES,Peralatan Rumah Tangga,3,10.9,0.0,9.0,19.1
+Santo Domingo,Santo Domingo de los Tsachilas,HOME CARE,Perawatan Rumah,3,10916.9,407.0,11624.0,-6.1
+Santo Domingo,Santo Domingo de los Tsachilas,LADIESWEAR,Pakaian Wanita,3,250.7,0.0,289.0,-13.2
+Santo Domingo,Santo Domingo de los Tsachilas,LAWN AND GARDEN,Taman & Pekarangan,3,187.2,58.0,208.0,-10.0
+Santo Domingo,Santo Domingo de los Tsachilas,LINGERIE,Pakaian Dalam,3,349.3,14.0,411.0,-15.0
+Santo Domingo,Santo Domingo de los Tsachilas,"LIQUOR,WINE,BEER",Minuman Khusus,3,2557.6,152.0,3062.0,-16.5
+Santo Domingo,Santo Domingo de los Tsachilas,MAGAZINES,Majalah & Bacaan,3,144.0,1.0,199.0,-27.5
+Santo Domingo,Santo Domingo de los Tsachilas,MEATS,Daging Sapi & Segar,3,6509.3,174.0,6963.8,-6.5
+Santo Domingo,Santo Domingo de los Tsachilas,PERSONAL CARE,Perawatan Diri,3,10212.6,559.0,11167.0,-8.5
+Santo Domingo,Santo Domingo de los Tsachilas,PET SUPPLIES,Kebutuhan Hewan Peliharaan,3,99.3,0.0,117.0,-15.0
+Santo Domingo,Santo Domingo de los Tsachilas,PLAYERS AND ELECTRONICS,Elektronik Ringan,3,250.6,10.0,271.0,-7.5
+Santo Domingo,Santo Domingo de los Tsachilas,POULTRY,Daging Ayam & Unggas,3,7089.0,117.0,7798.7,-9.1
+Santo Domingo,Santo Domingo de los Tsachilas,PREPARED FOODS,Makanan Matang,3,3270.4,10.0,4256.4,-23.2
+Santo Domingo,Santo Domingo de los Tsachilas,PRODUCE,Sayur & Buah Segar,3,54626.2,1512.0,58550.3,-6.7
+Santo Domingo,Santo Domingo de los Tsachilas,SCHOOL AND OFFICE SUPPLIES,Alat Tulis & Kantor,3,85.3,40.0,21.0,292.1
+Santo Domingo,Santo Domingo de los Tsachilas,SEAFOOD,Ikan & Seafood Segar,3,263.4,21.0,268.3,-1.8

@@ -18,8 +18,8 @@ from src.config import (
     METRICS_DIR,
     PROCESSED_DATA_DIR,
     RANDOM_SEED,
-    SPARK_CLEANED_EVAL_PATH,
-    SPARK_CLEANED_TRAIN_PATH,
+    SPARK_TRAIN_FEATURES_PATH,
+    SPARK_VAL_FEATURES_PATH,
 )
 from src.etl.spark_pipeline import create_spark_session
 from src.models.metrics import (
@@ -30,16 +30,18 @@ from src.models.metrics import (
 
 
 def train_spark_mllib_gbt() -> dict:
-    """Train a distributed Spark MLlib Pipeline (VectorAssembler -> StandardScaler -> GBT)."""
+    """Train distributed Spark MLlib Pipeline on log1p(sales) across 1.5M+ supermarket rows."""
     t0 = time.time()
     spark = create_spark_session("StockLens-Spark-MLlib")
 
     try:
-        train_df = spark.read.parquet(str(SPARK_CLEANED_TRAIN_PATH))
-        eval_df = spark.read.parquet(str(SPARK_CLEANED_EVAL_PATH))
+        train_df = spark.read.parquet(str(SPARK_TRAIN_FEATURES_PATH)).withColumn(
+            "log_sales", F.log1p(F.greatest(F.col("sales"), F.lit(0.0)))
+        )
+        val_df = spark.read.parquet(str(SPARK_VAL_FEATURES_PATH))
 
-        # Use a stratified/uniform 35% distributed sample (~1.3M rows) for fast local Spark GBT training
-        train_sample = train_df.sample(withReplacement=False, fraction=0.35, seed=RANDOM_SEED).cache()
+        # Distributed 45% sample (~700k rows) for fast local Spark GBT training
+        train_sample = train_df.sample(withReplacement=False, fraction=0.45, seed=RANDOM_SEED).cache()
         n_train = train_sample.count()
         print(f"[SPARK-MLLIB] Training distributed GBTRegressor on {n_train:,} rows...")
 
@@ -56,8 +58,8 @@ def train_spark_mllib_gbt() -> dict:
         )
         gbt = GBTRegressor(
             featuresCol="features",
-            labelCol="recovered_demand",
-            predictionCol="pred_spark_gbt",
+            labelCol="log_sales",
+            predictionCol="pred_log_spark",
             maxIter=40,
             maxDepth=6,
             stepSize=0.1,
@@ -68,48 +70,34 @@ def train_spark_mllib_gbt() -> dict:
         pipeline = Pipeline(stages=[assembler, scaler, gbt])
         model = pipeline.fit(train_sample)
 
-        # Distributed inference on all 350,000 eval rows
-        preds_df = model.transform(eval_df).select(
-            "store_id",
-            "product_id",
+        preds_df = model.transform(val_df).select(
+            "store_nbr",
+            "family",
             "dt",
-            "is_stockout",
-            "sale_amount_clean",
-            "recovered_demand",
-            F.greatest(F.col("pred_spark_gbt"), F.lit(0.0)).alias("pred_spark_gbt"),
+            "sales",
+            F.greatest(F.expm1(F.col("pred_log_spark")), F.lit(0.0)).alias("pred_spark_gbt"),
         )
 
         preds_out_path = PROCESSED_DATA_DIR / "preds_spark_gbt.parquet"
         preds_df.write.mode("overwrite").parquet(str(preds_out_path))
 
         pdf = preds_df.toPandas()
-        in_stock_mask = pdf["is_stockout"].values == 0
-
-        m_all_latent = regression_metrics(pdf["recovered_demand"].values, pdf["pred_spark_gbt"].values)
-        m_instock = regression_metrics(
-            pdf.loc[in_stock_mask, "sale_amount_clean"].values,
-            pdf.loc[in_stock_mask, "pred_spark_gbt"].values,
-        )
-        biz_all = compute_supermarket_business_impact(pdf["recovered_demand"].values, pdf["pred_spark_gbt"].values)
-
+        m = regression_metrics(pdf["sales"].values, pdf["pred_spark_gbt"].values)
+        biz = compute_supermarket_business_impact(pdf["sales"].values, pdf["pred_spark_gbt"].values)
         elapsed = round(time.time() - t0, 2)
-        result = {
-            "model_name": "Spark MLlib GBT (Distributed)",
-            "target": "recovered_demand",
-            "train_rows": int(n_train),
-            "eval_rows": int(len(pdf)),
-            "runtime_seconds": elapsed,
-            "metrics_all_latent": m_all_latent,
-            "metrics_uncensored_instock": m_instock,
-            "business_impact": biz_all,
-        }
 
+        result = {
+            "model_name": "Apache Spark MLlib GBT (Distributed)",
+            "train_rows": int(n_train),
+            "val_rows": int(len(pdf)),
+            "runtime_seconds": elapsed,
+            "metrics": m,
+            "business_impact": biz,
+        }
         with open(METRICS_DIR / "spark_mllib_results.json", "w", encoding="utf-8") as f:
             json.dump(result, f, indent=2)
 
-        print(f"[SPARK-MLLIB] Done in {elapsed}s | "
-              f"All-Eval WAPE: {m_all_latent['wape_pct']}% | RMSE: {m_all_latent['rmse']} | "
-              f"In-Stock WAPE: {m_instock['wape_pct']}%")
+        print(f"[SPARK-MLLIB] Done in {elapsed}s | WAPE: {m['wape_pct']}% | RMSLE: {m['rmsle']} | R2: {m['r2']}")
         return result
     finally:
         spark.stop()
