@@ -72,6 +72,22 @@ Dari **120.609 ulasan unik bersih** hasil pemrosesan Apache Spark SQL:
   <img src="reports/figures/02_six_aspect_complaints.png" alt="6 Aspek Keluhan Pembeli Indonesia" width="90%">
 </p>
 
+### 3. Identifikasi Pola Perilaku Pelanggan per E-Commerce (K-Means Clustering AI)
+Selain klasifikasi sentimen (*Supervised*), saya juga membangun model *Unsupervised AI* (**K-Means Clustering**) pada 120.609 ulasan untuk mengidentifikasi **4 Persona Perilaku Pelanggan** di masing-masing e-commerce:
+
+| Persona Perilaku (K-Means AI) | Porsi Total | Rata-rata Bintang | Panjang Ulasan | Dominan di Platform |
+| :--- | :---: | :---: | :---: | :--- |
+| **📦 Pembeli Fokus Kualitas Produk** | 39.2% | ★ 4.02 | 6.5 kata | **Blibli (51.7%)**, Shopee (45.2%) |
+| **😊 Promoter Puas & Loyal** | 27.1% | ★ **4.39** | 10.6 kata | **Tokopedia (41.1%)** |
+| **📱 Pengeluh Teknis & Aplikasi** | 19.8% | ★ **1.70** | **27.0 kata** | **Lazada (26.1%)**, **Shopee (25.6%)** |
+| **🚚 Pengeluh Pengiriman & Layanan** | 13.9% | ★ 3.25 | 18.6 kata | **Lazada (17.5%)**, Blibli (15.3%) |
+
+* **Pola Perilaku Menulis Universal:** Di seluruh 4 platform e-commerce Indonesia, **pelanggan yang kecewa menulis 2,3× lebih panjang** (rata-rata **20–22 kata**) dibanding pelanggan yang puas (**8–10 kata**), sementara pemicu pujian #1 di semua platform adalah **Produk & Kemasan**, sedangkan pemicu keluhan terbanyak adalah **Aplikasi & Teknis** (Tokopedia, Shopee, Blibli) dan **Pengiriman & Kurir** (Lazada).
+
+<p align="center">
+  <img src="reports/figures/09_customer_behavior_segments_per_platform.png" alt="Segmentasi 4 Persona Perilaku Pelanggan per E-Commerce" width="90%">
+</p>
+
 ---
 
 ## 🧠 Evaluasi 7 Model AI & Alasan Pemilihan Algoritma
@@ -128,7 +144,7 @@ sentilens-spark/
 ├── notebooks/
 │   └── 01_sentilens_end_to_end_analysis.ipynb  # Notebook analisis lengkap ter-eksekusi (tabel & grafik tampil)
 ├── reports/
-│   ├── figures/                             # 8 grafik publikasi (200 DPI PNG) siap masuk laporan 10–15 hal.
+│   ├── figures/                             # 9 grafik publikasi (200 DPI PNG) siap masuk laporan 10–15 hal.
 │   │   ├── 01_platform_sentiment_comparison.png
 │   │   ├── 02_six_aspect_complaints.png
 │   │   ├── 03_aspect_platform_heatmap.png
@@ -136,7 +152,8 @@ sentilens-spark/
 │   │   ├── 05_top_predictive_phrases.png
 │   │   ├── 06_model_comparison_benchmark.png
 │   │   ├── 07_confusion_matrix_and_dl_curve.png
-│   │   └── 08_top_words_overview.png
+│   │   ├── 08_top_words_overview.png
+│   │   └── 09_customer_behavior_segments_per_platform.png
 │   └── metrics/                             # Audit JSON, evaluasi 7 model, metrik per kelas, & tabel Spark SQL
 ├── scripts/
 │   ├── download_data.py                     # Pengambil 160k+ ulasan asli Indonesia (Play Store Live + HF)
@@ -148,6 +165,7 @@ sentilens-spark/
 │   │   └── spark_pipeline.py                # Apache Spark ETL, normalisasi slang, & analitik Spark SQL
 │   ├── models/
 │   │   ├── metrics.py                       # Metrik klasifikasi (Accuracy, Weighted-F1, Macro-F1, CM)
+│   │   ├── customer_behavior_clustering.py  # Unsupervised K-Means segmentasi 4 persona perilaku per platform
 │   │   ├── train_spark_mllib.py             # Pelatihan NLP terdistribusi di Apache Spark MLlib
 │   │   └── train_ml_dl.py                   # TF-IDF ML, PyTorch DeepNet, Hybrid Ensemble, & Live Predictor
 │   └── visualization/

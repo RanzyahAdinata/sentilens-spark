@@ -241,8 +241,56 @@ def plot_08_top_words_overview() -> None:
     save_fig(fig, "08_top_words_overview.png")
 
 
+def plot_09_customer_behavior_segments() -> None:
+    plat_seg = pd.read_csv(METRICS_DIR / "analytics" / "platform_persona_distribution.csv")
+    prof = pd.read_csv(METRICS_DIR / "analytics" / "platform_behavior_profile.csv")
+
+    fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(14.8, 5.6), gridspec_kw={"width_ratios": [1.35, 1]})
+
+    piv = plat_seg.pivot(index="platform", columns="persona", values="share_pct").fillna(0.0)
+    # Strip emojis for clean matplotlib DejaVu Sans rendering
+    clean_cols = [c.encode("ascii", "ignore").decode("ascii").strip() for c in piv.columns]
+    piv.columns = clean_cols
+
+    seg_colors = ["#1B4F72", "#C0392B", "#16A085", "#E67E22"]
+    bottom = np.zeros(len(piv))
+    x = np.arange(len(piv))
+    for col, color in zip(piv.columns, seg_colors):
+        vals = piv[col].values
+        ax1.bar(x, vals, bottom=bottom, color=color, alpha=0.9, label=col)
+        for i, v in enumerate(vals):
+            if v >= 10:
+                ax1.text(i, bottom[i] + v / 2, f"{v:.1f}%", ha="center", va="center", color="white", fontweight="bold", fontsize=8.8)
+        bottom += vals
+
+    ax1.set_xticks(x)
+    ax1.set_xticklabels(piv.index, fontsize=10.5, fontweight="bold")
+    ax1.set_ylabel("Proporsi Persona Pelanggan (%)")
+    ax1.set_ylim(0, 108)
+    ax1.set_title("Segmentasi 4 Persona Perilaku Pelanggan per E-Commerce (K-Means AI)")
+    ax1.legend(loc="upper center", bbox_to_anchor=(0.5, -0.14), ncol=2, fontsize=8.5)
+
+    y2 = np.arange(len(prof))
+    w = 0.36
+    ax2.barh(y2 - w / 2, prof["avg_words_negatif"], height=w, color=PALETTE["neg"], alpha=0.9, label="Ulasan Negatif (Rata2 Kata)")
+    ax2.barh(y2 + w / 2, prof["avg_words_positif"], height=w, color=PALETTE["pos"], alpha=0.9, label="Ulasan Positif (Rata2 Kata)")
+    for i, r in prof.reset_index(drop=True).iterrows():
+        ax2.text(r["avg_words_negatif"] + 0.4, i - w / 2, f"{r['avg_words_negatif']:.1f} kata ({r['rasio_panjang_keluhan']:.1f}x)", va="center", fontsize=8.6, fontweight="bold")
+        ax2.text(r["avg_words_positif"] + 0.4, i + w / 2, f"{r['avg_words_positif']:.1f} kata", va="center", fontsize=8.6)
+    ax2.set_yticks(y2)
+    ax2.set_yticklabels(prof["platform"], fontsize=10, fontweight="bold")
+    ax2.invert_yaxis()
+    ax2.set_xlim(0, prof["avg_words_negatif"].max() * 1.48)
+    ax2.set_xlabel("Rata-rata Panjang Ulasan (Jumlah Kata)")
+    ax2.set_title("Pola Menulis: Pembeli Kecewa Menulis 2.3x Lebih Panjang")
+    ax2.legend(loc="lower right", fontsize=8.5)
+
+    fig.tight_layout()
+    save_fig(fig, "09_customer_behavior_segments_per_platform.png")
+
+
 def generate_all_charts() -> None:
-    print("[VIZ] Generating 8 publication-quality Indonesian sentiment charts...")
+    print("[VIZ] Generating 9 publication-quality Indonesian sentiment & behavior charts...")
     plot_01_platform_sentiment_comparison()
     plot_02_six_aspect_complaints()
     plot_03_aspect_platform_heatmap()
@@ -251,7 +299,8 @@ def generate_all_charts() -> None:
     plot_06_model_comparison_benchmark()
     plot_07_confusion_matrix_and_dl_curve()
     plot_08_top_words_overview()
-    print(f"[VIZ] All 8 figures saved to {FIGURES_DIR}")
+    plot_09_customer_behavior_segments()
+    print(f"[VIZ] All 9 figures saved to {FIGURES_DIR}")
 
 
 if __name__ == "__main__":

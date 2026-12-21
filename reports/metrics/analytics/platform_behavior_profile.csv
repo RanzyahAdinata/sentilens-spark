@@ -1,0 +1,5 @@
+platform,total_reviews,avg_words_negatif,avg_words_positif,rasio_panjang_keluhan,emosi_tanda_seru_neg_pct,emosi_tanda_seru_pos_pct,avg_dukungan_keluhan,pemicu_keluhan_utama,pemicu_pujian_utama
+Tokopedia,57679,20.1,8.7,2.3,5.9,3.3,2.37,Aplikasi & Teknis,Produk & Kemasan
+Lazada,21267,22.4,10.0,2.25,5.3,1.5,3.4,Pengiriman & Kurir,Produk & Kemasan
+Shopee,21231,22.5,9.8,2.29,7.3,1.2,3.15,Aplikasi & Teknis,Produk & Kemasan
+Blibli,20432,19.5,8.6,2.27,6.2,1.7,7.71,Aplikasi & Teknis,Produk & Kemasan

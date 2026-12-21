@@ -98,6 +98,9 @@ def load_dashboard_data() -> dict:
         "aspect_plat": pd.read_csv(_analytics_path("aspect_platform_matrix.csv")),
         "top_words": pd.read_csv(_analytics_path("top_words_sentiment.csv")),
         "recent_sample": pd.read_csv(_analytics_path("recent_2026_reviews_sample.csv")),
+        "behavior_prof": pd.read_csv(_analytics_path("platform_behavior_profile.csv")),
+        "personas": pd.read_csv(_analytics_path("customer_personas_summary.csv")),
+        "plat_personas": pd.read_csv(_analytics_path("platform_persona_distribution.csv")),
         "comp": pd.read_csv(METRICS_DIR / "model_comparison.csv"),
         "per_class": pd.read_csv(METRICS_DIR / "per_class_metrics.csv") if (METRICS_DIR / "per_class_metrics.csv").exists() else pd.DataFrame(),
         "phrases": pd.read_csv(METRICS_DIR / "top_predictive_phrases.csv"),
@@ -316,7 +319,42 @@ def render_page_3_customer_behavior(data: dict) -> None:
         unsafe_allow_html=True,
     )
 
-    st.subheader("3. Tren Sentimen Pelanggan 2025 – Desember 2026")
+    st.subheader("3. Segmentasi 4 Persona Perilaku Pelanggan per E-Commerce (K-Means AI)")
+    pp = data["plat_personas"]
+    fig_pp = px.bar(
+        pp, x="platform", y="share_pct", color="persona", barmode="stack", text=pp["share_pct"].apply(lambda v: f"{v:.1f}%"),
+        labels={"platform": "Platform E-Commerce", "share_pct": "Proporsi Pelanggan (%)", "persona": "Persona Perilaku"},
+        height=400,
+    )
+    fig_pp.update_layout(legend=dict(orientation="h", y=1.16))
+    st.plotly_chart(fig_pp, use_container_width=True)
+
+    bp = data["behavior_prof"]
+    st.dataframe(
+        bp[["platform", "avg_words_negatif", "avg_words_positif", "rasio_panjang_keluhan", "pemicu_keluhan_utama", "pemicu_pujian_utama"]].rename(columns={
+            "platform": "Platform",
+            "avg_words_negatif": "Rata2 Kata saat Marah",
+            "avg_words_positif": "Rata2 Kata saat Puas",
+            "rasio_panjang_keluhan": "Rasio Panjang Keluhan",
+            "pemicu_keluhan_utama": "Pemicu Keluhan #1",
+            "pemicu_pujian_utama": "Pemicu Pujian #1",
+        }),
+        use_container_width=True,
+        hide_index=True,
+    )
+
+    st.markdown(
+        """
+        <div class="conclusion-box">
+        <b>💡 Temuan Pola Perilaku Pelanggan per E-Commerce:</b><br>
+        • <b>Pola Universal:</b> Di semua e-commerce Indonesia, pelanggan yang kecewa menulis <b>2,3× lebih panjang</b> (20–22 kata) dibanding pelanggan yang puas (8–10 kata).<br>
+        • <b>Tokopedia</b> didominasi persona <i>Promoter Puas & Loyal</i> (<b>41,1%</b>), <b>Blibli</b> oleh <i>Pembeli Fokus Kualitas Produk</i> (<b>51,7%</b>), sedangkan <b>Lazada (26,1%)</b> dan <b>Shopee (25,6%)</b> memiliki porsi <i>Pengeluh Teknis & Aplikasi</i> terbesar!
+        </div>
+        """,
+        unsafe_allow_html=True,
+    )
+
+    st.subheader("4. Tren Sentimen Pelanggan 2025 – Desember 2026")
     mon = data["monthly"]
     mon = mon[mon["total_reviews"] >= 100]
     fig_t = go.Figure()
@@ -325,7 +363,7 @@ def render_page_3_customer_behavior(data: dict) -> None:
     fig_t.update_layout(height=360, yaxis_title="Proporsi Sentimen (%)", yaxis_range=[0, 100], hovermode="x unified", legend=dict(orientation="h", y=1.14))
     st.plotly_chart(fig_t, use_container_width=True)
 
-    st.subheader("4. Kata Kunci Paling Sering Muncul di Ulasan Positif vs Negatif")
+    st.subheader("5. Kata Kunci Paling Sering Muncul di Ulasan Positif vs Negatif")
     w = data["top_words"]
     cw1, cw2 = st.columns(2)
     with cw1:
