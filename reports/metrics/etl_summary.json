@@ -1,9 +1,9 @@
 {
-  "train_feature_rows": 1569942,
-  "val_16d_rows": 28512,
-  "future_16d_rows": 28512,
-  "total_feature_columns": 55,
-  "val_date_range": "2017-07-31 to 2017-08-15",
-  "future_date_range": "2017-08-16 to 2017-08-31",
-  "etl_runtime_seconds": 77.25
+  "raw_rows": 160607,
+  "clean_rows": 120609,
+  "train_rows": 96720,
+  "test_rows": 23889,
+  "live_2026_rows": 57748,
+  "live_date_range": "2022-04-07 to 2026-12-20",
+  "etl_runtime_seconds": 12.57
 }

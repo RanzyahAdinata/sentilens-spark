@@ -1,22 +1,54 @@
-{
-  "model_name": "Apache Spark MLlib GBT (Distributed)",
-  "train_rows": 707601,
-  "val_rows": 28512,
-  "runtime_seconds": 25.76,
-  "metrics": {
-    "wape_pct": 21.28,
-    "rmsle": 0.4341,
-    "rmse": 356.19,
-    "mae": 99.42,
-    "r2": 0.9186,
-    "bias_pct": -0.84
+[
+  {
+    "model": "Apache Spark MLlib \u2014 Logistic Regression (Distributed)",
+    "runtime_sec": 4.86,
+    "accuracy_pct": 84.46,
+    "weighted_f1_pct": 82.66,
+    "macro_f1_pct": 59.59,
+    "precision_pct": 81.65,
+    "recall_pct": 84.46,
+    "confusion_matrix": [
+      [
+        6136,
+        128,
+        1455
+      ],
+      [
+        540,
+        62,
+        699
+      ],
+      [
+        794,
+        97,
+        13978
+      ]
+    ]
   },
-  "business_impact": {
-    "overstock_units": 1361732.1,
-    "understock_units": 1473069.1,
-    "overstock_cost_billion_idr": 11.57,
-    "lost_margin_billion_idr": 8.1,
-    "total_mismatch_cost_billion_idr": 19.68,
-    "fill_rate_pct": 88.94
+  {
+    "model": "Apache Spark MLlib \u2014 Naive Bayes (Distributed)",
+    "runtime_sec": 0.85,
+    "accuracy_pct": 81.65,
+    "weighted_f1_pct": 82.8,
+    "macro_f1_pct": 63.67,
+    "precision_pct": 84.28,
+    "recall_pct": 81.65,
+    "confusion_matrix": [
+      [
+        6387,
+        787,
+        545
+      ],
+      [
+        535,
+        353,
+        413
+      ],
+      [
+        1187,
+        917,
+        12765
+      ]
+    ]
   }
-}
+]

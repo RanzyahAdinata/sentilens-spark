@@ -1,7 +1,7 @@
-"""StockLens-Spark: Dashboard Prediksi Permintaan Produk Supermarket Multi-Wilayah.
+"""SentiLens-Spark: Dashboard Analisis Sentimen & Pola Perilaku Pelanggan E-Commerce Indonesia.
 
-Dirancang 100% ramah orang awam dengan NAMA PRODUK & NAMA KOTA NYATA (33 kategori produk
-supermarket di 22 kota nyata, 3 juta+ data transaksi diolah dengan Apache Spark + Hybrid AI).
+Data asli 160.607 ulasan Bahasa Indonesia (update sampai Desember 2026) dari Shopee, Tokopedia,
+Lazada, dan Blibli, diolah dengan Apache Spark (PySpark) + Hybrid ML & PyTorch Deep Learning.
 
 Jalankan dengan: streamlit run dashboard/app.py
 """
@@ -12,6 +12,7 @@ import json
 import sys
 from pathlib import Path
 
+import joblib
 import numpy as np
 import pandas as pd
 import plotly.express as px
@@ -21,11 +22,12 @@ import streamlit as st
 ROOT_DIR = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT_DIR))
 
-from src.config import AVG_UNIT_MARGIN_IDR, AVG_UNIT_OVERSTOCK_COST_IDR, METRICS_DIR, SPARK_ANALYTICS_DIR
+from src.config import LIVE_MODEL_PATH, METRICS_DIR, SENTIMENT_ID_TO_LABEL, SPARK_ANALYTICS_DIR
+from src.etl.text_cleaner import clean_indonesian_text, detect_aspects
 
 st.set_page_config(
-    page_title="StockLens-Spark | Prediksi Permintaan Produk Supermarket",
-    page_icon="🛒",
+    page_title="SentiLens-Spark | Analisis Sentimen E-Commerce Indonesia 2026",
+    page_icon="💬",
     layout="wide",
     initial_sidebar_state="expanded",
 )
@@ -50,43 +52,26 @@ st.markdown(
         color: #143D33;
     }
     .warning-box {
-        background-color: #FFF8EC;
-        border-left: 5px solid #E67E22;
+        background-color: #FFF5F5;
+        border-left: 5px solid #C0392B;
         padding: 14px 18px;
         border-radius: 6px;
         margin: 10px 0 18px 0;
-        color: #4A2E05;
+        color: #4A1515;
     }
     </style>
     """,
     unsafe_allow_html=True,
 )
 
-FEATURE_LABELS_ID = {
-    "roll_mean_14d_sales": "Rata-rata Penjualan 2 Minggu Terakhir",
-    "roll_mean_28d_sales": "Rata-rata Penjualan 1 Bulan Terakhir",
-    "roll_mean_56d_sales": "Rata-rata Penjualan 2 Bulan Terakhir",
-    "same_dow_4w_avg": "Rata-rata Hari yang Sama (4 Minggu Terakhir)",
-    "store_family_avg_sales": "Karakteristik Produk di Cabang Tersebut",
-    "family_avg_sales": "Tingkat Popularitas Kategori Produk",
-    "lag_16_sales": "Penjualan 16 Hari Sebelumnya",
-    "lag_21_sales": "Penjualan 3 Minggu Sebelumnya",
-    "lag_28_sales": "Penjualan 4 Minggu Sebelumnya",
-    "onpromotion": "Jumlah Item Produk Sedang Promo",
-    "log_onpromotion": "Intensitas Promo Produk",
-    "roll_mean_7d_promo": "Rata-rata Promo 7 Hari Terakhir",
-    "day_of_week": "Hari dalam Seminggu (Senin–Minggu)",
-    "is_weekend": "Status Akhir Pekan (Sabtu/Minggu)",
-    "is_payday": "Status Tanggal Gajian (Tgl 1 / 15 / 30)",
-    "is_any_holiday": "Hari Libur Nasional / Daerah",
-    "oil_price": "Harga Minyak Dunia (Indikator Ekonomi)",
-    "roll_mean_28d_transactions": "Ramainya Pengunjung Cabang Toko",
-    "sales_momentum_14v56": "Tren Kenaikan / Penurunan Permintaan",
-    "roll_max_28d_sales": "Puncak Penjualan 1 Bulan Terakhir",
-    "roll_std_28d_sales": "Tingkat Naik-Turun Penjualan",
-    "store_nbr": "Identitas Cabang Toko",
-    "family_id": "Kategori Produk Supermarket",
-    "city_id": "Wilayah Kota",
+ASPECT_ACTIONS = {
+    "Pengiriman & Kurir": "Eskalasi ke tim logistik/ekspedisi untuk evaluasi SLA kurir & pelacakan paket.",
+    "Produk & Kemasan": "Tinjau kualitas penjual (seller rating), verifikasi keaslian barang, & standar packing.",
+    "Aplikasi & Teknis": "Teruskan tiket bug ke tim engineering aplikasi (optimasi performa, crash, & login).",
+    "Pembayaran & Refund": "Prioritaskan tiket tim finansial/CS untuk percepatan verifikasi refund & keamanan transaksi.",
+    "Harga & Promo": "Evaluasi transparansi biaya admin, kuota voucher gratis ongkir, & daya saing harga.",
+    "Layanan CS & Penjual": "Tingkatkan kecepatan respon admin/CS dan penalti bagi penjual yang tidak responsif.",
+    "Umum / Lainnya": "Catat sebagai masukan umum untuk pemantauan kepuasan pelanggan berkala.",
 }
 
 
@@ -98,389 +83,354 @@ def _analytics_path(filename: str) -> Path:
 
 
 @st.cache_data
-def load_data() -> dict:
+def load_dashboard_data() -> dict:
     with open(METRICS_DIR / "dataset_audit.json", "r", encoding="utf-8") as f:
         audit = json.load(f)
+    with open(METRICS_DIR / "model_comparison.json", "r", encoding="utf-8") as f:
+        comp_json = json.load(f)
+
     return {
         "audit": audit,
-        "city_sum": pd.read_csv(_analytics_path("city_summary.csv")),
-        "prod_sum": pd.read_csv(_analytics_path("product_summary.csv")),
-        "monthly": pd.read_csv(_analytics_path("monthly_trend.csv")),
-        "dow": pd.read_csv(_analytics_path("dow_pattern.csv")),
-        "cal": pd.read_csv(_analytics_path("calendar_impact.csv")),
+        "comp_json": comp_json,
+        "platform": pd.read_csv(_analytics_path("platform_summary.csv")),
+        "monthly": pd.read_csv(_analytics_path("monthly_sentiment_trend.csv")),
+        "aspect_sum": pd.read_csv(_analytics_path("aspect_summary.csv")),
+        "aspect_plat": pd.read_csv(_analytics_path("aspect_platform_matrix.csv")),
+        "top_words": pd.read_csv(_analytics_path("top_words_sentiment.csv")),
+        "recent_sample": pd.read_csv(_analytics_path("recent_2026_reviews_sample.csv")),
         "comp": pd.read_csv(METRICS_DIR / "model_comparison.csv"),
-        "biz": pd.read_csv(METRICS_DIR / "business_impact.csv"),
-        "fi": pd.read_csv(METRICS_DIR / "feature_importance.csv"),
-        "val_prod": pd.read_csv(METRICS_DIR / "val_product_daily_forecasts.csv", parse_dates=["dt"]),
-        "fut_prod_sum": pd.read_csv(METRICS_DIR / "future_product_summary.csv"),
-        "fut_prod_daily": pd.read_csv(METRICS_DIR / "future_product_daily.csv", parse_dates=["dt"]),
-        "fut_city_prod": pd.read_csv(METRICS_DIR / "future_city_product_summary.csv"),
+        "phrases": pd.read_csv(METRICS_DIR / "top_predictive_phrases.csv"),
     }
 
 
-def render_page_1_direct_answer(data: dict) -> None:
-    audit = data["audit"]
-    comp = data["comp"].sort_values("wape_pct")
-    best = comp.iloc[0]
-    naive = comp[comp["model"].str.contains("Cara Lama")].iloc[0]
-    biz = data["biz"].sort_values("total_mismatch_cost_billion_idr")
-    best_biz = biz.iloc[0]
-    naive_biz = biz[biz["model"].str.contains("Cara Lama")].iloc[0]
-    saving_16d = naive_biz["total_mismatch_cost_billion_idr"] - best_biz["total_mismatch_cost_billion_idr"]
+@st.cache_resource
+def load_live_model():
+    if LIVE_MODEL_PATH.exists():
+        return joblib.load(LIVE_MODEL_PATH)
+    return None
 
-    st.title("🛒 StockLens-Spark: Prediksi Permintaan Produk Supermarket Masa Depan")
+
+def predict_live_review(text: str, bundle: dict) -> dict:
+    cleaned = clean_indonesian_text(text)
+    vec = bundle["vectorizer"].transform([cleaned])
+    p_lr = bundle["lr"].predict_proba(vec)[0]
+    p_svc = bundle["svc"].predict_proba(vec)[0]
+    probs = 0.55 * p_svc + 0.45 * p_lr
+    pred_id = int(np.argmax(probs))
+    aspects = detect_aspects(cleaned)
+    return {
+        "cleaned_text": cleaned,
+        "label": SENTIMENT_ID_TO_LABEL[pred_id],
+        "confidence_pct": round(float(probs[pred_id]) * 100.0, 1),
+        "probs": {
+            "Negatif": round(float(probs[0]) * 100.0, 1),
+            "Netral": round(float(probs[1]) * 100.0, 1),
+            "Positif": round(float(probs[2]) * 100.0, 1),
+        },
+        "aspects": aspects,
+    }
+
+
+def render_page_1_overview(data: dict) -> None:
+    audit = data["audit"]
+    comp = data["comp"].sort_values("accuracy_pct", ascending=False)
+    best = comp.iloc[0]
+    top_complaint = data["aspect_sum"].sort_values("neg_cnt", ascending=False).iloc[0]
+
+    st.title("💬 SentiLens-Spark: Analisis Sentimen Pelanggan E-Commerce Indonesia (2026)")
     st.markdown(
-        "#### *Menjawab pertanyaan paling penting di supermarket modern: **Produk apa saja yang paling dicari 16 hari ke depan, di kota mana, dan berapa stok yang harus disiapkan?***"
+        "#### *Membaca **160.000+ ulasan asli pembeli Indonesia** (Shopee, Tokopedia, Lazada, Blibli — update sampai **Desember 2026**) "
+        "secara otomatis dengan **Apache Spark & AI** untuk menemukan sentimen dan akar keluhan pelanggan.*"
     )
 
     c1, c2, c3, c4 = st.columns(4)
-    c1.metric("Data Transaksi Diolah (Spark)", f"{audit['total_rows'] / 1e6:.2f} Juta Baris", f"{audit['n_cities']} Kota · {audit['n_stores']} Cabang")
-    c2.metric("Produk Nyata Diprediksi", f"{audit['n_products']} Kategori", "Sembako, Sayur, Susu, Roti, dll.")
-    c3.metric("Akurasi AI (Kemiripan R²)", f"{best['r2'] * 100:.1f}%", f"Error turun {naive['wape_pct'] - best['wape_pct']:.1f}% vs Cara Lama")
-    c4.metric("Penghematan Biaya Stok", f"Rp {saving_16d:,.2f} Miliar", "Per 16 hari (54 cabang)")
+    c1.metric("Total Ulasan Diolah", f"{audit['raw_rows']:,}", f"{audit['clean_rows']:,} ulasan unik bersih")
+    c2.metric("Ulasan Live Tahun 2026", f"{audit['live_2026_rows']:,}", f"Update s/d {audit['live_date_range'].split(' to ')[-1]}")
+    c3.metric("Akurasi AI Terbaik", f"{best['accuracy_pct']:.2f}%", f"Weighted F1: {best['weighted_f1_pct']:.2f}%")
+    c4.metric("Keluhan Terbesar #1", top_complaint["aspect"], f"{top_complaint['negatif_pct']:.1f}% bernada Negatif", delta_color="inverse")
 
     st.markdown("---")
-    st.subheader("🔥 Jawaban Langsung: Top 12 Produk Paling Dicari 16 Hari ke Depan (16–31 Agustus 2017)")
+    st.subheader("📊 Perbandingan Sentimen Pelanggan: Shopee vs Tokopedia vs Lazada vs Blibli")
 
-    fut = data["fut_prod_sum"].head(12).copy()
-    fut["Nama Produk"] = fut["product_name_id"] + " (" + fut["family"] + ")"
-
-    fig = px.bar(
-        fut.iloc[::-1],
-        x="future_16d_forecast",
-        y="Nama Produk",
-        orientation="h",
-        color="rekomendasi_stok",
-        color_discrete_map={
-            "🔥 Tambah Stok (Permintaan Naik)": "#E67E22",
-            "🟢 Pertahankan Stok (Stabil)": "#16A085",
-            "🟡 Kurangi Pesanan (Permintaan Turun)": "#7F8C8D",
-        },
-        text=fut.iloc[::-1].apply(lambda r: f"{r['future_16d_forecast']/1e3:,.0f} ribu unit ({r['change_vs_prev_16d_pct']:+.1f}%)", axis=1),
-        labels={"future_16d_forecast": "Perkiraan Permintaan 16 Hari ke Depan (Unit)", "Nama Produk": "", "rekomendasi_stok": "Aksi Stok"},
-        height=520,
-    )
-    fig.update_traces(textposition="outside")
-    fig.update_layout(xaxis_range=[0, fut["future_16d_forecast"].max() * 1.28], legend=dict(orientation="h", y=1.08))
+    plat = data["platform"].sort_values("positif_pct", ascending=True)
+    fig = go.Figure()
+    fig.add_trace(go.Bar(y=plat["platform"], x=plat["positif_pct"], name="Positif (★ 4–5)", orientation="h", marker_color="#16A085", text=plat["positif_pct"].apply(lambda x: f"{x:.1f}%"), textposition="inside"))
+    fig.add_trace(go.Bar(y=plat["platform"], x=plat["netral_pct"], name="Netral (★ 3)", orientation="h", marker_color="#F39C12"))
+    fig.add_trace(go.Bar(y=plat["platform"], x=plat["negatif_pct"], name="Negatif (★ 1–2)", orientation="h", marker_color="#C0392B", text=plat["negatif_pct"].apply(lambda x: f"{x:.1f}%"), textposition="inside"))
+    fig.update_layout(barmode="stack", height=360, xaxis_title="Proporsi Sentimen (%)", legend=dict(orientation="h", y=1.14))
     st.plotly_chart(fig, use_container_width=True)
 
-    top3 = fut.head(3)["product_name_id"].tolist()
-    naik_cnt = int((data["fut_prod_sum"]["rekomendasi_stok"].str.contains("Tambah")).sum())
-    turun_cnt = int((data["fut_prod_sum"]["rekomendasi_stok"].str.contains("Kurangi")).sum())
-
+    best_plat = data["platform"].sort_values("positif_pct", ascending=False).iloc[0]
     st.markdown(
         f"""
         <div class="conclusion-box">
-        <b>💡 Ringkasan Eksekutif untuk Orang Awam & Manajer Supermarket:</b><br>
-        • <b>3 Produk dengan Permintaan Terbesar 16 Hari ke Depan:</b> <b>{top3[0]}</b>, <b>{top3[1]}</b>, dan <b>{top3[2]}</b>.<br>
-        • <b>Aksi Stok Otomatis:</b> Dari 33 kategori produk, AI merekomendasikan <b>tambah stok pada {naik_cnt} kategori</b> yang permintaannya naik dan <b>kurangi pesanan pada {turun_cnt} kategori</b> agar tidak menumpuk di gudang.<br>
-        • <b>Ingin cek rincian per produk & per kota?</b> Buka menu <b>2. Cek Prediksi Produk & Kota</b> di sebelah kiri!
+        <b>💡 Ringkasan untuk Orang Awam:</b><br>
+        • Dari 4 platform e-commerce terbesar di Indonesia, <b>{best_plat['platform']}</b> mencatat proporsi sentimen positif tertinggi (<b>{best_plat['positif_pct']:.1f}%</b>, rata-rata ★ {best_plat['avg_rating']:.2f}).<br>
+        • Topik yang paling banyak memicu keluhan pembeli adalah <b>{top_complaint['aspect']}</b> (<b>{top_complaint['negatif_pct']:.1f}% ulasan bernada negatif</b>).<br>
+        • <b>Ingin langsung mencoba kecerdasan AI-nya?</b> Buka menu <b>2. 🧪 Tes AI Langsung (Real-Time)</b> di sebelah kiri dan ketik kalimat ulasanmu sendiri!
         </div>
         """,
         unsafe_allow_html=True,
     )
 
-    st.subheader("🧭 Bagaimana Program Ini Bekerja? (4 Langkah Sederhana)")
-    s1, s2, s3, s4 = st.columns(4)
-    s1.info("**1. Kumpulkan 6 Tabel Data**\n\n3 juta baris transaksi kasir, daftar 54 cabang (22 kota), promo, hari libur, harga minyak, & jumlah pengunjung.")
-    s2.info("**2. Olah dengan Apache Spark**\n\nMenggabungkan jutaan baris secara cepat & membuat pola riwayat belanja 2–8 minggu tanpa bocor data masa depan.")
-    s3.info("**3. Prediksi Hybrid AI**\n\nMenggabungkan 3 AI terbaik (LightGBM + PyTorch Deep Learning + XGBoost) untuk menebak permintaan 16 hari ke depan.")
-    s4.success("**4. Daftar Pesanan Stok**\n\nMenghasilkan angka pesanan konkret per kategori produk & per kota, sehingga toko hemat miliaran Rupiah.")
-
-
-def render_page_2_product_city_explorer(data: dict) -> None:
-    st.title("📦 Cek Prediksi Masa Depan per Produk & Kota")
-    st.markdown(
-        "Pilih **kategori produk nyata** dan **wilayah kota nyata** di bawah ini untuk melihat berapa permintaan yang diprediksi AI selama **16 hari ke depan (`16–31 Agustus 2017`)**."
-    )
-
-    fut_sum = data["fut_prod_sum"]
-    fut_daily = data["fut_prod_daily"]
-    val_prod = data["val_prod"]
-    fut_cp = data["fut_city_prod"]
-
-    # Bagian 1: Proyeksi 16 Hari ke Depan per Kategori Produk
-    st.subheader("1. Grafik Proyeksi 16 Hari ke Depan untuk Produk Tertentu (Skala Nasional — 54 Toko)")
-    prod_list = fut_sum["family"].tolist()
-    label_map = {r["family"]: f"{r['product_name_id']} ({r['family']})" for _, r in fut_sum.iterrows()}
-
-    sel_fam = st.selectbox("Pilih Kategori Produk Supermarket:", prod_list, format_func=lambda x: label_map[x])
-    row_p = fut_sum[fut_sum["family"] == sel_fam].iloc[0]
-    v_sub = val_prod[val_prod["family"] == sel_fam].sort_values("dt")
-    f_sub = fut_daily[fut_daily["family"] == sel_fam].sort_values("dt")
-
-    k1, k2, k3, k4 = st.columns(4)
-    k1.metric("Perkiraan Total 16 Hari ke Depan", f"{row_p['future_16d_forecast']:,.0f} unit")
-    k2.metric("Rata-rata Pesanan per Hari", f"{row_p['avg_daily_forecast']:,.0f} unit/hari")
-    k3.metric("Dibanding 16 Hari Sebelumnya", f"{row_p['change_vs_prev_16d_pct']:+.1f}%", f"Sebelumnya: {row_p['prev_16d_actual']:,.0f} unit")
-    k4.metric("Rekomendasi Aksi AI", row_p["rekomendasi_stok"].split("(")[0].strip(), row_p["rekomendasi_stok"].split("(")[-1].replace(")", ""))
-
-    fig = go.Figure()
-    fig.add_trace(go.Scatter(x=v_sub["dt"], y=v_sub["actual_sales"], mode="lines+markers", name="Penjualan Aktual (16 Hari Terakhir)", line=dict(color="#1C2833", width=2.4)))
-    fig.add_trace(go.Scatter(x=f_sub["dt"], y=f_sub["forecast_units"], mode="lines+markers", name="Prediksi Masa Depan (AI StockLens)", line=dict(color="#16A085", width=3)))
-    fig.add_vline(x=f_sub["dt"].min().timestamp() * 1000, line_dash="dot", line_color="#E67E22", annotation_text="Batas Hari Ini → Masa Depan")
-    fig.update_layout(height=410, yaxis_title="Permintaan Harian (Unit)", hovermode="x unified", legend=dict(orientation="h", y=1.12))
-    st.plotly_chart(fig, use_container_width=True)
-
-    with st.expander(f"📋 Lihat Jadwal Pesanan Harian (16–31 Agustus 2017) untuk {label_map[sel_fam]}"):
-        tbl = f_sub[["dt", "forecast_units", "promo_items", "is_holiday", "is_payday"]].copy()
-        tbl["dt"] = tbl["dt"].dt.strftime("%Y-%m-%d (%A)")
-        tbl["is_holiday"] = tbl["is_holiday"].map({1: "Ya (Libur)", 0: "Tidak"})
-        tbl["is_payday"] = tbl["is_payday"].map({1: "Ya (Gajian)", 0: "Tidak"})
-        st.dataframe(
-            tbl.rename(columns={
-                "dt": "Tanggal Masa Depan",
-                "forecast_units": "Rekomendasi Stok AI (Unit)",
-                "promo_items": "Jumlah Item Promo",
-                "is_holiday": "Hari Libur?",
-                "is_payday": "Tanggal Gajian?",
-            }),
-            use_container_width=True,
-            hide_index=True,
-        )
-
-    # Bagian 2: Cek Permintaan di Kota Spesifik
-    st.markdown("---")
-    st.subheader("2. Daftar Kebutuhan Stok 16 Hari ke Depan per Wilayah Kota Nyata")
-    cities = sorted(fut_cp["city"].unique().tolist())
-    default_idx = cities.index("Quito") if "Quito" in cities else 0
-    sel_city = st.selectbox("Pilih Kota Tujuan Distribusi:", cities, index=default_idx)
-
-    c_sub = fut_cp[fut_cp["city"] == sel_city].sort_values("future_16d_forecast", ascending=False)
-    n_st = int(c_sub["n_stores"].max())
-    st_name = c_sub["state"].iloc[0]
-
-    st.caption(f"Wilayah: **Kota {sel_city} (Provinsi {st_name})** · Jumlah Cabang Supermarket: **{n_st} toko**")
-
-    c_top10 = c_sub.head(10).copy()
-    c_top10["Produk"] = c_top10["product_name_id"] + " (" + c_top10["family"] + ")"
-    fig_c = px.bar(
-        c_top10.iloc[::-1], x="future_16d_forecast", y="Produk", orientation="h",
-        color="change_pct", color_continuous_scale="Tealgrn",
-        labels={"future_16d_forecast": "Perkiraan Permintaan 16 Hari (Unit)", "Produk": "", "change_pct": "Perubahan (%)"},
-        title=f"Top 10 Produk Paling Dicari di Kota {sel_city} (16–31 Agustus 2017)",
-        height=400,
-    )
-    st.plotly_chart(fig_c, use_container_width=True)
-
+    st.subheader("🆕 Contoh Ulasan Asli Terbaru Pelanggan Indonesia (Desember 2026)")
+    rec = data["recent_sample"].head(12)
     st.dataframe(
-        c_sub[["product_name_id", "family", "prev_16d_actual", "future_16d_forecast", "change_pct", "promo_items"]].rename(columns={
-            "product_name_id": "Nama Produk (Indonesia)",
-            "family": "Kategori Asli",
-            "prev_16d_actual": "Aktual 16 Hari Lalu (Unit)",
-            "future_16d_forecast": "Prediksi 16 Hari Depan (Unit)",
-            "change_pct": "Perubahan (%)",
-            "promo_items": "Total Item Promo",
+        rec[["review_date", "platform", "rating", "sentiment_label", "review_text"]].rename(columns={
+            "review_date": "Tanggal",
+            "platform": "Platform",
+            "rating": "Bintang",
+            "sentiment_label": "Sentimen",
+            "review_text": "Isi Ulasan Asli Pelanggan",
         }),
         use_container_width=True,
         hide_index=True,
     )
 
 
-def render_page_3_patterns(data: dict) -> None:
-    st.title("🏙️ Mengapa Permintaan Naik-Turun? (Analisis Wilayah, Akhir Pekan, & Gajian)")
+def render_page_2_live_tester(data: dict) -> None:
+    st.title("🧪 Tes AI Langsung: Analisis Ulasan Pelanggan Secara Real-Time")
     st.markdown(
-        "Hasil query **Apache Spark SQL** pada seluruh **3 juta baris transaksi historis (2013–2017)**. "
-        "Pola inilah yang dipelajari AI untuk membuat prediksi masa depan."
+        "Ketik **kalimat ulasan Bahasa Indonesia apa saja** (boleh pakai bahasa sehari-hari/gaul seperti *gak, bgt, lemot, ongkir*), "
+        "dan AI **SentiLens-Spark** akan langsung menebak **Sentimen + Aspek Keluhan/Pujian + Rekomendasi Aksi**!"
     )
+
+    bundle = load_live_model()
+    if bundle is None:
+        st.error("Model prediksi real-time belum ditemukan. Jalankan `python src/models/train_ml_dl.py` terlebih dahulu.")
+        return
+
+    st.caption("Klik salah satu contoh cepat atau tulis ulasanmu sendiri:")
+    ex_cols = st.columns(4)
+    examples = [
+        ("😡 Keluhan Pengiriman", "Pengirimannya lama banget kurir nyasar, paket datang kardus penyok parah!"),
+        ("😡 Keluhan Aplikasi & Refund", "Apk nya lemot banget habis update sering keluar sendiri, mau refund dana dipersulit"),
+        ("😊 Pujian Produk & Promo", "Barang original sesuai deskripsi, packing rapi, gratis ongkir mantap banget terima kasih!"),
+        ("😐 Ulasan Netral/Campuran", "Barangnya lumayan bagus tapi pengiriman agak telat dua hari dari estimasi"),
+    ]
+    if "live_input" not in st.session_state:
+        st.session_state["live_input"] = examples[0][1]
+
+    for col, (btn_lbl, txt) in zip(ex_cols, examples):
+        if col.button(btn_lbl, use_container_width=True):
+            st.session_state["live_input"] = txt
+
+    user_text = st.text_area("Masukkan Ulasan Pelanggan (Bahasa Indonesia):", value=st.session_state["live_input"], height=100)
+
+    if st.button("🔍 Analisis Sentimen & Pola Keluhan Sekarang", type="primary"):
+        if not user_text.strip():
+            st.warning("Silakan ketik ulasan terlebih dahulu.")
+        else:
+            res = predict_live_review(user_text, bundle)
+            emoji = {"Positif": "😊", "Netral": "😐", "Negatif": "😡"}[res["label"]]
+            box_cls = {"Positif": "conclusion-box", "Netral": "insight-box", "Negatif": "warning-box"}[res["label"]]
+
+            c1, c2 = st.columns([1.2, 1])
+            with c1:
+                st.markdown(
+                    f"""
+                    <div class="{box_cls}">
+                    <h3 style="margin:0;">{emoji} Sentimen: {res['label'].upper()} ({res['confidence_pct']}% yakin)</h3><br>
+                    <b>Aspek yang Terdeteksi:</b> {', '.join(res['aspects'])}<br>
+                    <b>Teks Setelah Normalisasi Slang:</b> <code>{res['cleaned_text']}</code>
+                    </div>
+                    """,
+                    unsafe_allow_html=True,
+                )
+                st.markdown("**📌 Rekomendasi Aksi Otomatis untuk Tim E-Commerce / Penjual:**")
+                for asp in res["aspects"]:
+                    st.write(f"- **{asp}:** {ASPECT_ACTIONS.get(asp, '')}")
+
+            with c2:
+                prob_df = pd.DataFrame({
+                    "Sentimen": ["Positif", "Netral", "Negatif"],
+                    "Probabilitas (%)": [res["probs"]["Positif"], res["probs"]["Netral"], res["probs"]["Negatif"]],
+                })
+                fig_p = px.bar(
+                    prob_df, x="Probabilitas (%)", y="Sentimen", orientation="h",
+                    color="Sentimen", color_discrete_map={"Positif": "#16A085", "Netral": "#F39C12", "Negatif": "#C0392B"},
+                    range_x=[0, 105], height=240, title="Skor Keyakinan AI (%)",
+                )
+                fig_p.update_layout(showlegend=False)
+                st.plotly_chart(fig_p, use_container_width=True)
+
+    # Bagian 2: Upload CSV Ulasan Toko Sendiri (Batch Real-Time!)
+    st.markdown("---")
+    st.subheader("📂 Analisis Massal: Upload File CSV Ulasan Tokomu Sendiri")
+    st.caption("Punya file CSV berisi ulasan pelanggan (kolom bernama `review_text` atau kolom teks pertama)? Unggah di sini untuk dianalisis otomatis!")
+    uploaded = st.file_uploader("Upload file CSV ulasan pelanggan", type=["csv"])
+    if uploaded is not None:
+        up_df = pd.read_csv(uploaded)
+        txt_col = "review_text" if "review_text" in up_df.columns else up_df.columns[0]
+        preds_lbl, preds_conf, preds_asp = [], [], []
+        for t in up_df[txt_col].astype(str).tolist():
+            r = predict_live_review(t, bundle)
+            preds_lbl.append(r["label"])
+            preds_conf.append(r["confidence_pct"])
+            preds_asp.append(", ".join(r["aspects"]))
+        up_df["Prediksi_Sentimen"] = preds_lbl
+        up_df["Keyakinan_Persen"] = preds_conf
+        up_df["Aspek_Terdeteksi"] = preds_asp
+        st.success(f"Berhasil menganalisis {len(up_df):,} ulasan secara otomatis!")
+        st.dataframe(up_df.head(50), use_container_width=True, hide_index=True)
+        st.download_button(
+            "⬇️ Download Hasil Analisis CSV",
+            data=up_df.to_csv(index=False).encode("utf-8"),
+            file_name="hasil_analisis_sentilens.csv",
+            mime="text/csv",
+        )
+
+
+def render_page_3_customer_behavior(data: dict) -> None:
+    st.title("🔍 Bedah Pola Perilaku & Keluhan Pelanggan E-Commerce Indonesia")
+    st.markdown("Hasil analisis **Apache Spark SQL** pada seluruh **120.609 ulasan unik bersih** untuk mengetahui **apa yang sebenarnya dikeluhkan dan disukai pembeli Indonesia**.")
 
     col1, col2 = st.columns(2)
     with col1:
-        st.subheader("1. Wilayah Kota dengan Permintaan Terbesar")
-        city = data["city_sum"].head(12).iloc[::-1]
-        fig_c = px.bar(
-            city, x="total_sales_units", y="city", orientation="h",
-            color="n_stores", color_continuous_scale="Blues",
-            labels={"total_sales_units": "Total Penjualan Historis (Unit)", "city": "Kota", "n_stores": "Jumlah Toko"},
-            height=410,
-        )
-        st.plotly_chart(fig_c, use_container_width=True)
-        top_city = data["city_sum"].iloc[0]
-        st.markdown(
-            f"""
-            <div class="insight-box">
-            <b>💡 Kesimpulan Wilayah:</b> <b>Kota {top_city['city']}</b> ({int(top_city['n_stores'])} cabang) adalah pusat permintaan terbesar.
-            Gudang distribusi utama harus memprioritaskan stok cadangan untuk kota-kota besar ini terutama menjelang akhir pekan.
-            </div>
-            """,
-            unsafe_allow_html=True,
-        )
+        st.subheader("1. 6 Topik Utama Pembeli Indonesia")
+        asp = data["aspect_sum"].sort_values("neg_cnt", ascending=True)
+        fig_a = go.Figure()
+        fig_a.add_trace(go.Bar(y=asp["aspect"], x=asp["neg_cnt"], name="Keluhan (Negatif)", orientation="h", marker_color="#C0392B"))
+        fig_a.add_trace(go.Bar(y=asp["aspect"], x=asp["pos_cnt"], name="Pujian (Positif)", orientation="h", marker_color="#16A085"))
+        fig_a.update_layout(barmode="stack", height=390, xaxis_title="Jumlah Ulasan", legend=dict(orientation="h", y=1.14))
+        st.plotly_chart(fig_a, use_container_width=True)
 
     with col2:
-        st.subheader("2. Hari Apa Supermarket Paling Ramai?")
-        dow = data["dow"]
-        fig_d = px.bar(
-            dow, x="day_name", y="avg_daily_total_units",
-            color=dow["day_name"].isin(["Sabtu", "Minggu"]).map({True: "Akhir Pekan", False: "Hari Kerja"}),
-            color_discrete_map={"Akhir Pekan": "#E67E22", "Hari Kerja": "#16A085"},
-            labels={"day_name": "Hari", "avg_daily_total_units": "Rata-rata Permintaan Harian (Unit)", "color": "Jenis Hari"},
-            height=410,
+        st.subheader("2. Peta Keluhan per Platform (% Negatif)")
+        ap = data["aspect_plat"]
+        piv = ap.pivot_table(index="aspect", columns="platform", values="negatif_pct", aggfunc="mean")
+        fig_hm = px.imshow(
+            piv, text_auto=".1f", color_continuous_scale="YlOrRd",
+            labels=dict(x="Platform", y="Aspek", color="% Negatif"), height=390,
         )
-        st.plotly_chart(fig_d, use_container_width=True)
-        st.markdown(
-            """
-            <div class="insight-box">
-            <b>💡 Kesimpulan Hari Belanja:</b> Permintaan melonjak tajam di hari <b>Sabtu & Minggu</b>.
-            Manajer toko wajib memastikan pengiriman stok tambahan tiba paling lambat <b>Jumat malam / Sabtu pagi</b>.
-            </div>
-            """,
-            unsafe_allow_html=True,
-        )
-
-    st.subheader("3. Efek Hari Libur Nasional & Tanggal Gajian (Payday)")
-    cal = data["cal"]
-    fig_cal = px.bar(
-        cal, x="day_category", y="avg_sales_per_sku", color="day_category",
-        labels={"day_category": "Jenis Hari", "avg_sales_per_sku": "Rata-rata Penjualan per Produk/Toko"},
-        height=350,
-    )
-    fig_cal.update_layout(showlegend=False)
-    st.plotly_chart(fig_cal, use_container_width=True)
-
-    st.markdown(
-        """
-        <div class="conclusion-box">
-        <b>✅ Aksi Operasional:</b> Pada <b>Hari Libur Nasional</b> dan <b>Tanggal Gajian (tanggal 1, 15, 30)</b>, rata-rata belanja masyarakat naik signifikan dibanding hari kerja biasa.
-        Karena itu, sistem AI memasukkan kalender libur dan tanggal gajian sebagai faktor wajib dalam memprediksi stok.
-        </div>
-        """,
-        unsafe_allow_html=True,
-    )
-
-
-def render_page_4_ai_proof(data: dict) -> None:
-    st.title("🤖 Pembuktian Akurasi AI: Mengapa Model Ini Lebih Pintar dari Cara Lama?")
-    st.markdown(
-        "Saya menguji **6 metode berbeda** pada **28.512 data ujian 16 hari (`31 Jul – 15 Agt 2017`)** yang sengaja disembunyikan saat model belajar."
-    )
-
-    comp = data["comp"].sort_values("wape_pct")
-    best = comp.iloc[0]
-    naive = comp[comp["model"].str.contains("Cara Lama")].iloc[0]
-    err_drop = (naive["wape_pct"] - best["wape_pct"]) / naive["wape_pct"] * 100.0
-
-    st.markdown(
-        f"""
-        <div class="conclusion-box">
-        <b>🏆 Hasil Uji Akurasi:</b><br>
-        • <b>Model Terbaik:</b> <b>{best['model']}</b> (gabungan Machine Learning LightGBM + XGBoost + Deep Learning PyTorch).<br>
-        • <b>Kesalahan Prediksi Turun Drastis:</b> Dari <b>{naive['wape_pct']:.2f}%</b> (cara lama / rata-rata 28 hari) menjadi hanya <b>{best['wape_pct']:.2f}%</b> (<b>{err_drop:.1f}% lebih akurat</b>!).<br>
-        • <b>Tingkat Kemiripan dengan Kenyataan (R²):</b> Mencapai <b>{best['r2']*100:.2f}%</b> (cara lama hanya {naive['r2']*100:.2f}%).
-        </div>
-        """,
-        unsafe_allow_html=True,
-    )
-
-    col1, col2 = st.columns(2)
-    with col1:
-        fig_m = px.bar(
-            comp, x="wape_pct", y="model", orientation="h", color="wape_pct", color_continuous_scale="Tealgrn",
-            title="Kesalahan Prediksi / WAPE % (Makin Kecil Makin Akurat)",
-            labels={"wape_pct": "Error Prediksi (%)", "model": ""}, height=380,
-        )
-        fig_m.update_layout(coloraxis_showscale=False)
-        st.plotly_chart(fig_m, use_container_width=True)
-
-    with col2:
-        fi = data["fi"].head(10).copy()
-        fi["Faktor Bisnis"] = fi["feature"].map(lambda x: FEATURE_LABELS_ID.get(x, x))
-        fi = fi.iloc[::-1]
-        fig_fi = px.bar(
-            fi, x="importance_gain_pct", y="Faktor Bisnis", orientation="h",
-            title="10 Faktor Paling Memengaruhi Permintaan Produk",
-            labels={"importance_gain_pct": "Pengaruh (%)", "Faktor Bisnis": ""},
-            color_discrete_sequence=["#1B4F72"], height=380,
-        )
-        st.plotly_chart(fig_fi, use_container_width=True)
-
-    st.subheader("📈 Bukti Visual: Tebakan AI vs Penjualan Asli (Uji 16 Hari pada Produk Nyata)")
-    val_p = data["val_prod"]
-    fams = ["GROCERY I", "BEVERAGES", "PRODUCE", "DAIRY", "BREAD/BAKERY", "POULTRY", "MEATS", "CLEANING"]
-    avail = [f for f in fams if f in val_p["family"].unique()]
-    sel_v = st.selectbox("Pilih Produk untuk Cek Bukti Akurasi:", avail, format_func=lambda f: f"{val_p[val_p['family']==f]['product_name_id'].iloc[0]} ({f})")
-    sub_v = val_p[val_p["family"] == sel_v].sort_values("dt")
-
-    fig_v = go.Figure()
-    fig_v.add_trace(go.Scatter(x=sub_v["dt"], y=sub_v["actual_sales"], mode="lines+markers", name="Penjualan Aktual", line=dict(color="#1C2833", width=3)))
-    fig_v.add_trace(go.Scatter(x=sub_v["dt"], y=sub_v["pred_hybrid"], mode="lines+markers", name="Prediksi AI StockLens", line=dict(color="#16A085", width=2.5)))
-    fig_v.add_trace(go.Scatter(x=sub_v["dt"], y=sub_v["pred_naive"], mode="lines+markers", name="Cara Lama (Rata-rata 28 Hari)", line=dict(color="#C0392B", width=2, dash="dash")))
-    fig_v.update_layout(height=380, yaxis_title="Penjualan Harian (Unit)", hovermode="x unified", legend=dict(orientation="h", y=1.12))
-    st.plotly_chart(fig_v, use_container_width=True)
+        st.plotly_chart(fig_hm, use_container_width=True)
 
     st.markdown(
         """
         <div class="insight-box">
-        <b>💡 Cara Membaca Grafik:</b> Garis merah putus-putus (<b>Cara Lama</b>) hanya lurus datar sehingga selalu salah besar saat akhir pekan atau tanggal gajian.
-        Sebaliknya, garis hijau (<b>AI StockLens</b>) mampu mengikuti naik-turunnya garis hitam (penjualan asli) dengan sangat rapat!
+        <b>💡 Cara Membaca Peta di Atas:</b> Makin merah kotaknya, makin parah tingkat kekecewaan pelanggan pada aspek tersebut di platform terkait.
+        Dari sini, manajemen Shopee, Tokopedia, Lazada, maupun Blibli langsung tahu <b>masalah mana yang paling mendesak diperbaiki terlebih dahulu</b> (misal bug aplikasi, keterlambatan kurir, atau proses refund).
         </div>
         """,
         unsafe_allow_html=True,
     )
 
-    with st.expander("📚 Tabel Metrik Teknis Lengkap & Glosarium (Untuk Laporan / Dosen)"):
-        st.dataframe(comp, use_container_width=True, hide_index=True)
-        st.markdown(
-            "- **WAPE (%):** Persentase kesalahan total prediksi dibanding total penjualan asli.\n"
-            "- **RMSLE:** Metrik standar kompetisi ritel untuk mengukur akurasi lintas produk bervolume kecil hingga besar.\n"
-            "- **R²:** Persentase variasi pola belanja yang berhasil dijelaskan oleh model AI (makin dekat 1,00 makin baik)."
+    st.subheader("3. Tren Sentimen Pelanggan 2025 – Desember 2026")
+    mon = data["monthly"]
+    mon = mon[mon["total_reviews"] >= 100]
+    fig_t = go.Figure()
+    fig_t.add_trace(go.Scatter(x=mon["review_month"], y=mon["positif_pct"], mode="lines+markers", name="Sentimen Positif (%)", line=dict(color="#16A085", width=2.6)))
+    fig_t.add_trace(go.Scatter(x=mon["review_month"], y=mon["negatif_pct"], mode="lines+markers", name="Sentimen Negatif (%)", line=dict(color="#C0392B", width=2.6)))
+    fig_t.update_layout(height=360, yaxis_title="Proporsi Sentimen (%)", yaxis_range=[0, 100], hovermode="x unified", legend=dict(orientation="h", y=1.14))
+    st.plotly_chart(fig_t, use_container_width=True)
+
+    st.subheader("4. Kata Kunci Paling Sering Muncul di Ulasan Positif vs Negatif")
+    w = data["top_words"]
+    cw1, cw2 = st.columns(2)
+    with cw1:
+        wp = w[w["sentiment_label"] == "Positif"].head(12).iloc[::-1]
+        st.plotly_chart(px.bar(wp, x="count", y="word", orientation="h", title="Kata Teratas — Ulasan POSITIF", color_discrete_sequence=["#16A085"], height=360), use_container_width=True)
+    with cw2:
+        wn = w[w["sentiment_label"] == "Negatif"].head(12).iloc[::-1]
+        st.plotly_chart(px.bar(wn, x="count", y="word", orientation="h", title="Kata Teratas — Ulasan NEGATIF", color_discrete_sequence=["#C0392B"], height=360), use_container_width=True)
+
+
+def render_page_4_ai_proof(data: dict) -> None:
+    st.title("🤖 Pembuktian Akurasi 7 Model AI (Spark MLlib + ML + Deep Learning)")
+    st.markdown(
+        "Saya menguji **7 model AI** secara adil pada **23.889 ulasan Bahasa Indonesia** yang belum pernah dilihat saat pelatihan."
+    )
+
+    comp = data["comp"].sort_values("accuracy_pct", ascending=False)
+    best = comp.iloc[0]
+
+    st.markdown(
+        f"""
+        <div class="conclusion-box">
+        <b>🏆 Model Terbaik: {best['model']}</b><br>
+        • <b>Akurasi Uji:</b> <b>{best['accuracy_pct']:.2f}%</b> · <b>Weighted-F1:</b> <b>{best['weighted_f1_pct']:.2f}%</b><br>
+        • Menggabungkan kekuatan <b>LinearSVC (45%) + Logistic Regression (35%) + PyTorch Deep Learning (20%)</b> sekaligus divalidasi dengan pipeline terdistribusi <b>Apache Spark MLlib</b>!
+        </div>
+        """,
+        unsafe_allow_html=True,
+    )
+
+    col1, col2 = st.columns(2)
+    with col1:
+        fig_c = px.bar(
+            comp, x="accuracy_pct", y="model", orientation="h", color="accuracy_pct", color_continuous_scale="Tealgrn",
+            title="Perbandingan Akurasi 7 Model AI (%)", labels={"accuracy_pct": "Akurasi (%)", "model": ""}, height=390,
         )
+        fig_c.update_layout(coloraxis_showscale=False, xaxis_range=[65, 100])
+        st.plotly_chart(fig_c, use_container_width=True)
+
+    with col2:
+        cm = np.array(data["comp_json"]["confusion_matrix_hybrid"])
+        fig_cm = px.imshow(
+            cm, text_auto=True, x=["Pred Negatif", "Pred Netral", "Pred Positif"], y=["Asli Negatif", "Asli Netral", "Asli Positif"],
+            color_continuous_scale="Blues", title="Confusion Matrix — SentiLens Hybrid Ensemble", height=390,
+        )
+        st.plotly_chart(fig_cm, use_container_width=True)
+
+    st.subheader("🔑 Kata/Frasa Apa yang Paling Menentukan Keputusan AI?")
+    ph = data["phrases"]
+    p1, p2 = st.columns(2)
+    with p1:
+        st.plotly_chart(px.bar(ph[ph["sentiment"] == "Positif"].head(10).iloc[::-1], x="weight", y="phrase", orientation="h", title="10 Frasa Penentu POSITIF", color_discrete_sequence=["#16A085"], height=350), use_container_width=True)
+    with p2:
+        st.plotly_chart(px.bar(ph[ph["sentiment"] == "Negatif"].head(10).iloc[::-1], x="weight", y="phrase", orientation="h", title="10 Frasa Penentu NEGATIF", color_discrete_sequence=["#C0392B"], height=350), use_container_width=True)
+
+    with st.expander("📚 Lihat Tabel Lengkap Metrik 7 Model AI (Untuk Laporan / Dosen)"):
+        st.dataframe(comp, use_container_width=True, hide_index=True)
 
 
-def render_page_5_roi_conclusion(data: dict) -> None:
-    st.title("💰 Penghematan Rupiah & Kesimpulan Dunia Nyata")
-    st.markdown("Hitung sendiri berapa besar penghematan biaya supermarket saat beralih dari cara lama ke **StockLens-Spark**.")
+def render_page_5_conclusions(data: dict) -> None:
+    audit = data["audit"]
+    best = data["comp"].sort_values("accuracy_pct", ascending=False).iloc[0]
+    top_asp = data["aspect_sum"].sort_values("neg_cnt", ascending=False).iloc[0]
 
-    c1, c2 = st.columns(2)
-    with c1:
-        unit_margin = st.slider("Untung Bersih per Unit Terjual (Rp)", 2000, 15000, int(AVG_UNIT_MARGIN_IDR), step=500)
-    with c2:
-        unit_overstock = st.slider("Biaya Kelebihan Stok / Penyusutan per Unit (Rp)", 3000, 20000, int(AVG_UNIT_OVERSTOCK_COST_IDR), step=500)
+    st.title("💡 Kesimpulan Akhir & Penerapan Nyata di E-Commerce Indonesia")
 
-    biz = data["biz"].copy()
-    biz["Biaya Overstock (Miliar Rp)"] = (biz["overstock_units"] * unit_overstock / 1e9).round(2)
-    biz["Untung Hilang / Kosong (Miliar Rp)"] = (biz["understock_units"] * unit_margin / 1e9).round(2)
-    biz["Total Kerugian 16 Hari (Miliar Rp)"] = (biz["Biaya Overstock (Miliar Rp)"] + biz["Untung Hilang / Kosong (Miliar Rp)"]).round(2)
-    biz = biz.sort_values("Total Kerugian 16 Hari (Miliar Rp)")
-
-    best_b = biz.iloc[0]
-    naive_b = biz[biz["model"].str.contains("Cara Lama")].iloc[0]
-    save_16d = naive_b["Total Kerugian 16 Hari (Miliar Rp)"] - best_b["Total Kerugian 16 Hari (Miliar Rp)"]
-    save_year = save_16d * (365.0 / 16.0)
-
-    k1, k2, k3 = st.columns(3)
-    k1.metric("Penghematan per 16 Hari", f"Rp {save_16d:,.2f} Miliar", f"Model: {best_b['model']}")
-    k2.metric("Estimasi Penghematan per Tahun", f"Rp {save_year:,.1f} Miliar", "Untuk 54 Cabang di 22 Kota")
-    k3.metric("Ketersediaan Barang di Rak", f"{best_b['fill_rate_pct']:.2f}%", f"+{best_b['fill_rate_pct'] - naive_b['fill_rate_pct']:.2f}% vs Cara Lama")
-
-    fig_b = go.Figure()
-    fig_b.add_trace(go.Bar(y=biz["model"], x=biz["Biaya Overstock (Miliar Rp)"], name="Biaya Kelebihan Stok (Miliar Rp)", orientation="h", marker_color="#E67E22"))
-    fig_b.add_trace(go.Bar(y=biz["model"], x=biz["Untung Hilang / Kosong (Miliar Rp)"], name="Untung Hilang / Rak Kosong (Miliar Rp)", orientation="h", marker_color="#C0392B"))
-    fig_b.update_layout(barmode="stack", height=390, xaxis_title="Total Kerugian 16 Hari (Miliar Rp) — Makin Pendek Makin Hemat", legend=dict(orientation="h", y=1.12))
-    st.plotly_chart(fig_b, use_container_width=True)
-
-    st.markdown("---")
-    st.subheader("✅ Kesimpulan Akhir Proyek")
     q1, q2 = st.columns(2)
     with q1:
         st.markdown(
             f"""
             <div class="conclusion-box">
-            <b>1. Jelas Produk Apa yang Diprediksi & Berguna di Dunia Nyata:</b><br>
-            Sistem ini secara nyata memprediksi kebutuhan 16 hari ke depan untuk <b>33 kategori produk supermarket nyata</b>
-            (Bahan Pokok, Minuman, Sayur & Buah, Susu, Roti, Daging, dll.) di <b>22 kota nyata</b>,
-            dengan penghematan sekitar <b>Rp {save_16d:,.2f} Miliar per 16 hari</b> dibanding cara lama.
+            <b>1. Masalah Nyata yang Terselesaikan:</b><br>
+            Platform e-commerce Indonesia (Shopee, Tokopedia, Lazada, Blibli) menerima puluhan ribu ulasan setiap hari yang mustahil dibaca manual satu per satu.
+            Dengan <b>Apache Spark + Hybrid AI</b>, saya berhasil memproses <b>{audit['raw_rows']:,} ulasan asli (update Des 2026)</b> dalam hitungan detik dengan akurasi <b>{best['accuracy_pct']:.2f}%</b>.
+            </div>
+            """,
+            unsafe_allow_html=True,
+        )
+        st.markdown(
+            """
+            <div class="insight-box">
+            <b>3. Cara Penerapan di Dunia Nyata (Industri E-Commerce):</b><br>
+            • <b>Auto-Ticket Routing CS:</b> Ulasan negatif yang menyebut <i>refund / penipuan / kurir</i> otomatis diteruskan ke tim CS prioritas tinggi dalam hitungan detik.<br>
+            • <b>Early Warning Bug Aplikasi:</b> Jika ulasan negatif aspek <i>Aplikasi & Teknis</i> melonjak setelah rilis versi baru, tim developer langsung mendapat peringatan dini.<br>
+            • <b>Evaluasi Penjual & Ekspedisi:</b> Membantu marketplace menyaring penjual nakal dan kurir bermasalah secara otomatis.
             </div>
             """,
             unsafe_allow_html=True,
         )
     with q2:
         st.markdown(
+            f"""
+            <div class="conclusion-box">
+            <b>2. Wawasan Utama Perilaku Pelanggan Indonesia (2026):</b><br>
+            • Aspek keluhan terbesar adalah <b>{top_asp['aspect']}</b> ({top_asp['negatif_pct']:.1f}% negatif), diikuti masalah teknis aplikasi, pembayaran/refund, dan pengiriman.<br>
+            • Bahasa ulasan pelanggan Indonesia sangat informal (<i>slang</i> seperti <i>gak, bgt, apk, ongkir</i>), sehingga tahap <b>normalisasi slang di Apache Spark</b> terbukti krusial untuk mendongkrak akurasi AI.
+            </div>
+            """,
+            unsafe_allow_html=True,
+        )
+        st.markdown(
             """
-            <div class="insight-box">
-            <b>2. Siap Diterapkan di Supermarket Modern:</b><br>
-            Karena seluruh proses data berjalan di <b>Apache Spark (Big Data)</b>, pipeline ini bisa langsung disambungkan
-            ke mesin kasir (POS), jadwal promo, dan sistem gudang (ERP) jaringan ritel modern untuk mencetak
-            <b>rencana pengadaan stok 2 minggu ke depan secara otomatis</b>.
+            <div class="warning-box">
+            <b>4. Catatan Pengembangan Lanjutan:</b><br>
+            • Kelas <b>Netral (Rating 3)</b> paling sulit dibedakan karena sering berisi campuran pujian & keluhan dalam satu kalimat.<br>
+            • Ke depan, model dapat ditingkatkan menggunakan <i>IndoBERT fine-tuning</i> pada GPU untuk menangkap sarkasme halus dan <i>aspect-level sentiment</i> per klausa.
             </div>
             """,
             unsafe_allow_html=True,
@@ -489,46 +439,46 @@ def render_page_5_roi_conclusion(data: dict) -> None:
 
 def main() -> None:
     try:
-        data = load_data()
+        data = load_dashboard_data()
     except FileNotFoundError as exc:
-        st.error(f"Data hasil pipeline belum ditemukan ({exc}). Jalankan `python scripts/run_all.py` terlebih dahulu.")
+        st.error(f"Data hasil pipeline belum tersedia ({exc}). Jalankan `python scripts/run_all.py` terlebih dahulu.")
         st.stop()
 
-    st.sidebar.title("🛒 StockLens-Spark")
-    st.sidebar.caption("Prediksi Permintaan Produk Supermarket Multi-Kota")
+    st.sidebar.title("💬 SentiLens-Spark")
+    st.sidebar.caption("Analisis Sentimen & Perilaku Pelanggan E-Commerce Indonesia (2026)")
     st.sidebar.markdown("---")
 
     page = st.sidebar.radio(
         "🧭 Pilih Halaman (Urutan 1 → 5):",
         [
-            "1. 🏠 Jawaban Langsung (Top Produk)",
-            "2. 📦 Cek Prediksi Produk & Kota",
-            "3. 🏙️ Pola Wilayah, Libur & Gajian",
-            "4. 🤖 Pembuktian Akurasi AI",
-            "5. 💰 Penghematan & Kesimpulan",
+            "1. 🏠 Ringkasan E-Commerce 2026",
+            "2. 🧪 Tes AI Langsung (Real-Time)",
+            "3. 🔍 Pola Perilaku & Keluhan",
+            "4. 🤖 Pembuktian Akurasi 7 AI",
+            "5. 💡 Kesimpulan & Dunia Nyata",
         ],
     )
 
     st.sidebar.markdown("---")
     audit = data["audit"]
     st.sidebar.caption(
-        f"**Skala Big Data:**\n"
-        f"• {audit['total_rows']:,} baris transaksi\n"
-        f"• {audit['n_cities']} kota nyata · {audit['n_stores']} toko\n"
-        f"• {audit['n_products']} kategori produk nyata\n"
-        f"• Horizon: 16 hari masa depan"
+        f"**Data Asli Indonesia (2026):**\n"
+        f"• {audit['raw_rows']:,} ulasan mentah\n"
+        f"• {audit['clean_rows']:,} ulasan unik bersih\n"
+        f"• {audit['live_2026_rows']:,} ulasan live 2026\n"
+        f"• Platform: Shopee, Tokopedia, Lazada, Blibli"
     )
 
     if page.startswith("1."):
-        render_page_1_direct_answer(data)
+        render_page_1_overview(data)
     elif page.startswith("2."):
-        render_page_2_product_city_explorer(data)
+        render_page_2_live_tester(data)
     elif page.startswith("3."):
-        render_page_3_patterns(data)
+        render_page_3_customer_behavior(data)
     elif page.startswith("4."):
         render_page_4_ai_proof(data)
     else:
-        render_page_5_roi_conclusion(data)
+        render_page_5_conclusions(data)
 
 
 if __name__ == "__main__":

@@ -2,17 +2,17 @@
 pyspark==3.5.3
 pyarrow>=17.0.0
 
-# Data Acquisition & Manipulation
+# Data Acquisition (Live 2026 Indonesian E-Commerce Reviews + Hugging Face)
+google-play-scraper>=1.2.7
 huggingface_hub>=0.25.0
 pandas>=2.2.0
 numpy>=1.26.0
 scipy>=1.13.0
 
-# Machine Learning & Deep Learning
+# Machine Learning & Deep Learning (NLP)
 scikit-learn>=1.5.0
-lightgbm>=4.5.0
-xgboost>=2.1.0
 torch>=2.4.0
+joblib>=1.4.0
 
 # Visualization & Interactive Dashboard
 matplotlib>=3.9.0

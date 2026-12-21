@@ -1,4 +1,4 @@
-"""Central configuration for StockLens-Spark (Multi-Region Supermarket Demand Forecasting)."""
+"""Central configuration for SentiLens-Spark (Indonesian E-Commerce Sentiment & Behavior Analytics)."""
 
 from pathlib import Path
 import os
@@ -16,23 +16,27 @@ MODELS_DIR = ROOT_DIR / "models_artifacts"
 for _dir in [RAW_DATA_DIR, PROCESSED_DATA_DIR, FIGURES_DIR, METRICS_DIR, MODELS_DIR]:
     _dir.mkdir(parents=True, exist_ok=True)
 
-# Dataset Source (Hugging Face: Corporación Favorita Store Sales — 3M+ Rows, Real Cities & Products)
-HF_REPO_ID = "t4tiana/store-sales-time-series-forecasting"
-RAW_FILES = [
-    "train.csv",
-    "test.csv",
-    "stores.csv",
-    "oil.csv",
-    "holidays_events.csv",
-    "transactions.csv",
-]
-
-# Processed Parquet Outputs (Apache Spark Feature Store)
-SPARK_TRAIN_FEATURES_PATH = PROCESSED_DATA_DIR / "train_features.parquet"
-SPARK_VAL_FEATURES_PATH = PROCESSED_DATA_DIR / "val_features.parquet"
-SPARK_FUTURE_FEATURES_PATH = PROCESSED_DATA_DIR / "future_features.parquet"
+# Raw & Processed Paths
+RAW_REVIEWS_PATH = RAW_DATA_DIR / "indonesia_ecommerce_reviews_2026.parquet"
+SPARK_TRAIN_PATH = PROCESSED_DATA_DIR / "train_reviews.parquet"
+SPARK_TEST_PATH = PROCESSED_DATA_DIR / "test_reviews.parquet"
 SPARK_ANALYTICS_DIR = PROCESSED_DATA_DIR / "analytics"
 SPARK_ANALYTICS_DIR.mkdir(parents=True, exist_ok=True)
+
+# Live Inference Artifact (committed or generated for instant Streamlit demo)
+LIVE_MODEL_PATH = MODELS_DIR / "sentilens_live_pipeline.joblib"
+
+# Indonesian E-Commerce Apps on Google Play Store (Live 2026 Reviews)
+PLAY_STORE_APPS: dict[str, str] = {
+    "Shopee": "com.shopee.id",
+    "Tokopedia": "com.tokopedia.tkpd",
+    "Lazada": "com.lazada.android",
+    "Blibli": "blibli.mobile.commerce",
+}
+
+# Supplementary Hugging Face Indonesian Tokopedia Product Reviews (40,607 reviews)
+HF_TOKOPEDIA_REPO = "farhamu/tokopedia-product-reviews-2019"
+HF_TOKOPEDIA_FILE = "tokopedia-product-reviews-2019.csv"
 
 # Java Home auto-detection for macOS Homebrew OpenJDK 17
 DEFAULT_JAVA_HOMES = [
@@ -54,52 +58,67 @@ def configure_java_home() -> str | None:
     return None
 
 
-# Modeling Configuration
 RANDOM_SEED = 42
 
-# Supermarket Unit Economics (Rupiah simulation for Indonesian modern retail context)
-AVG_UNIT_MARGIN_IDR = 5500.0       # Rata-rata keuntungan bersih per unit produk terjual (Rp 5.500)
-AVG_UNIT_OVERSTOCK_COST_IDR = 8500.0  # Rata-rata biaya simpan / penyusutan / barang tak terjual (Rp 8.500)
+# Sentiment Labels (0=Negatif, 1=Netral, 2=Positif)
+SENTIMENT_ID_TO_LABEL = {0: "Negatif", 1: "Netral", 2: "Positif"}
+SENTIMENT_LABEL_TO_ID = {"Negatif": 0, "Netral": 1, "Positif": 2}
 
-# Human-friendly Indonesian labels for the 33 real Supermarket Product Categories
-PRODUCT_LABELS_ID: dict[str, str] = {
-    "GROCERY I": "Bahan Pokok / Sembako",
-    "BEVERAGES": "Minuman Kemasan",
-    "PRODUCE": "Sayur & Buah Segar",
-    "CLEANING": "Perlengkapan Kebersihan",
-    "DAIRY": "Susu & Produk Olahan",
-    "BREAD/BAKERY": "Roti & Kue Segar",
-    "POULTRY": "Daging Ayam & Unggas",
-    "MEATS": "Daging Sapi & Segar",
-    "PERSONAL CARE": "Perawatan Diri",
-    "DELI": "Makanan Siap Saji (Deli)",
-    "HOME CARE": "Perawatan Rumah",
-    "EGGS": "Telur Segar",
-    "FROZEN FOODS": "Makanan Beku",
-    "PREPARED FOODS": "Makanan Matang",
-    "LIQUOR,WINE,BEER": "Minuman Khusus",
-    "SEAFOOD": "Ikan & Seafood Segar",
-    "GROCERY II": "Bahan Makanan Tambahan",
-    "HOME AND KITCHEN I": "Peralatan Dapur I",
-    "HOME AND KITCHEN II": "Peralatan Dapur II",
-    "CELEBRATION": "Perlengkapan Pesta",
-    "LINGERIE": "Pakaian Dalam",
-    "LADIESWEAR": "Pakaian Wanita",
-    "PLAYERS AND ELECTRONICS": "Elektronik Ringan",
-    "AUTOMOTIVE": "Otomotif",
-    "LAWN AND GARDEN": "Taman & Pekarangan",
-    "PET SUPPLIES": "Kebutuhan Hewan Peliharaan",
-    "BEAUTY": "Kecantikan & Kosmetik",
-    "SCHOOL AND OFFICE SUPPLIES": "Alat Tulis & Kantor",
-    "MAGAZINES": "Majalah & Bacaan",
-    "HARDWARE": "Perkakas",
-    "HOME APPLIANCES": "Peralatan Rumah Tangga",
-    "BABY CARE": "Kebutuhan Bayi",
-    "BOOKS": "Buku",
+# 6 Real Indonesian E-Commerce Customer Behavior & Complaint Aspects
+ASPECT_KEYWORDS: dict[str, list[str]] = {
+    "Pengiriman & Kurir": [
+        "kirim", "pengiriman", "kurir", "ekspedisi", "paket", "antar", "pengantaran",
+        "lama", "telat", "terlambat", "nyasar", "ongkir", "ongkos", "sampai", "pesanan",
+    ],
+    "Produk & Kemasan": [
+        "barang", "produk", "rusak", "cacat", "palsu", "ori", "original", "sesuai",
+        "kemasan", "packing", "penyok", "pecah", "kualitas", "bagus", "jelek", "kw",
+    ],
+    "Aplikasi & Teknis": [
+        "aplikasi", "apk", "lemot", "berat", "error", "bug", "crash", "update",
+        "login", "loading", "keluar", "force close", "ngelag", "lag", "jaringan", "sistem",
+    ],
+    "Pembayaran & Refund": [
+        "bayar", "pembayaran", "cod", "refund", "pengembalian", "dana", "saldo",
+        "paylater", "spaylater", "gopay", "transfer", "tipu", "penipuan", "rekening", "batal",
+    ],
+    "Harga & Promo": [
+        "harga", "promo", "diskon", "voucher", "murah", "mahal", "gratis ongkir",
+        "cashback", "koin", "potongan", "hemat", "biaya admin", "biaya layanan",
+    ],
+    "Layanan CS & Penjual": [
+        "cs", "customer service", "admin", "penjual", "seller", "toko", "respon",
+        "balas", "ramah", "bantu", "komplain", "laporan", "blokir", "pelayanan", "layanan",
+    ],
 }
 
+# Indonesian Slang / Informal E-Commerce Normalization Dictionary
+SLANG_MAP: dict[str, str] = {
+    "ga": "tidak", "gak": "tidak", "gk": "tidak", "ngga": "tidak", "nggak": "tidak",
+    "nda": "tidak", "ndak": "tidak", "tdk": "tidak", "tak": "tidak", "enggak": "tidak",
+    "bgt": "banget", "bgtt": "banget", "bangat": "banget", "bngt": "banget",
+    "yg": "yang", "dgn": "dengan", "dg": "dengan", "utk": "untuk", "buat": "untuk",
+    "udh": "sudah", "udah": "sudah", "sdh": "sudah", "blm": "belum", "blom": "belum",
+    "apk": "aplikasi", "app": "aplikasi", "apps": "aplikasi",
+    "brg": "barang", "brng": "barang", "dtg": "datang", "dtng": "datang",
+    "krm": "kirim", "pengirimanya": "pengiriman", "pengirimannya": "pengiriman",
+    "bgs": "bagus", "mantul": "mantap", "mantab": "mantap", "ok": "oke", "okey": "oke",
+    "sy": "saya", "aku": "saya", "gw": "saya", "gue": "saya", "km": "kamu", "kalian": "anda",
+    "tp": "tapi", "tpi": "tapi", "kl": "kalau", "klo": "kalau", "kalo": "kalau",
+    "krn": "karena", "karna": "karena", "jd": "jadi", "jdi": "jadi", "sm": "sama",
+    "smg": "semoga", "mksh": "terima kasih", "makasih": "terima kasih", "thx": "terima kasih",
+    "tq": "terima kasih", "thanks": "terima kasih", "trs": "terus", "trus": "terus",
+    "bkn": "bukan", "bs": "bisa", "bsa": "bisa", "lg": "lagi", "lgi": "lagi",
+    "aja": "saja", "aj": "saja", "doang": "saja", "dpt": "dapat", "dapet": "dapat",
+    "pke": "pakai", "pake": "pakai", "skrg": "sekarang", "skrng": "sekarang",
+    "bnyk": "banyak", "byk": "banyak", "hrg": "harga", "ongkir": "ongkos kirim",
+    "parahhh": "parah", "kecewaa": "kecewa", "lemottt": "lemot", "baguss": "bagus",
+}
 
-def format_product_name(family: str) -> str:
-    """Return human-friendly Indonesian + original category name."""
-    indo = PRODUCT_LABELS_ID.get(family)
-    return f"{indo} ({family})" if indo else family
+INDONESIAN_STOPWORDS: list[str] = [
+    "yang", "dan", "di", "ke", "dari", "ini", "itu", "untuk", "pada", "dengan",
+    "adalah", "sebagai", "dalam", "atau", "juga", "saya", "anda", "kamu", "kita",
+    "kami", "mereka", "nya", "ya", "yah", "nya", "di", "ke", "se", "ter", "kan",
+    "jadi", "kalau", "karena", "saja", "lagi", "sudah", "masih", "akan", "ada",
+    "sama", "bisa", "terus", "oleh", "saat", "bagi", "agar", "tentang", "pun",
+]

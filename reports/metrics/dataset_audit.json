@@ -1,16 +1,13 @@
 {
-  "dataset": "Corporaci\u00f3n Favorita Supermarket Sales (6 Relational Tables)",
-  "train_rows": 3000888,
-  "future_rows": 28512,
-  "total_rows": 3029400,
-  "n_cities": 22,
-  "n_states": 16,
-  "n_stores": 54,
-  "n_products": 33,
-  "n_time_series": 1782,
-  "history_date_range": "2013-01-01 to 2017-08-15",
-  "future_forecast_range": "2017-08-16 to 2017-08-31",
-  "total_historical_units": 1073644952.2,
-  "promo_rate_pct": 20.37,
-  "audit_seconds": 7.24
+  "dataset": "Ulasan Pelanggan E-Commerce Indonesia 2025\u20132026 (Shopee, Tokopedia, Lazada, Blibli)",
+  "raw_rows": 160607,
+  "clean_rows": 120609,
+  "live_2026_rows": 57748,
+  "n_platforms": 4,
+  "live_date_range": "2022-04-07 to 2026-12-20",
+  "avg_rating": 3.55,
+  "avg_word_count": 13.3,
+  "positif_pct": 62.34,
+  "netral_pct": 5.48,
+  "negatif_pct": 32.18
 }

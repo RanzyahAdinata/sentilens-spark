@@ -1,0 +1,5 @@
+platform,total_reviews,avg_rating,positif_pct,netral_pct,negatif_pct,avg_words
+Tokopedia,57679,3.74,68.1,5.5,26.4,12.0
+Lazada,21267,3.16,50.3,6.8,42.9,16.0
+Shopee,21231,3.33,55.6,5.0,39.4,15.4
+Blibli,20432,3.69,65.7,4.6,29.8,12.1

@@ -1,7 +1,0 @@
-model,overstock_units,understock_units,overstock_cost_billion_idr,lost_margin_billion_idr,total_mismatch_cost_billion_idr,fill_rate_pct
-StockLens Hybrid Ensemble (LGB+XGB+DL),1075264.7,924437.5,9.14,5.08,14.22,93.06
-LightGBM (Gradient Boosting),1124712.5,865339.7,9.56,4.76,14.32,93.5
-XGBoost (Histogram Boosting),1072309.3,959895.7,9.11,5.28,14.39,92.79
-PyTorch DeepNet (Entity-Emb ResNet),1279575.2,1433326.8,10.88,7.88,18.76,89.24
-Apache Spark MLlib GBT (Distributed),1361732.1,1473069.1,11.57,8.1,19.68,88.94
-Cara Lama (Rata-rata 28 Hari — Non-AI),1564245.0,1259601.6,13.3,6.93,20.22,90.54

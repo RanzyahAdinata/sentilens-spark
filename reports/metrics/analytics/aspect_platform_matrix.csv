@@ -1,0 +1,25 @@
+platform,mention_count,negatif_pct,positif_pct,avg_rating,aspect
+Lazada,7047,61.6,28.7,2.4,Pengiriman & Kurir
+Blibli,3286,48.6,46.5,2.97,Pengiriman & Kurir
+Tokopedia,16218,25.8,68.8,3.75,Pengiriman & Kurir
+Shopee,4331,57.7,35.0,2.58,Pengiriman & Kurir
+Lazada,5661,42.2,50.9,3.18,Produk & Kemasan
+Blibli,4269,29.4,66.8,3.72,Produk & Kemasan
+Tokopedia,28462,13.3,82.0,4.23,Produk & Kemasan
+Shopee,5385,33.9,60.7,3.53,Produk & Kemasan
+Lazada,4086,67.1,26.3,2.23,Aplikasi & Teknis
+Blibli,4264,44.7,50.7,3.12,Aplikasi & Teknis
+Tokopedia,7299,72.0,20.4,2.0,Aplikasi & Teknis
+Shopee,4882,56.1,37.5,2.66,Aplikasi & Teknis
+Lazada,2673,68.7,23.2,2.14,Pembayaran & Refund
+Blibli,2471,61.8,32.1,2.43,Pembayaran & Refund
+Tokopedia,4175,77.3,17.1,1.84,Pembayaran & Refund
+Shopee,2090,62.7,30.2,2.37,Pembayaran & Refund
+Lazada,3856,45.5,45.9,3.04,Harga & Promo
+Blibli,3244,28.1,68.6,3.8,Harga & Promo
+Tokopedia,7255,50.4,43.3,2.83,Harga & Promo
+Shopee,3087,34.7,59.9,3.52,Harga & Promo
+Lazada,3024,59.7,32.6,2.5,Layanan CS & Penjual
+Blibli,1985,54.1,42.5,2.78,Layanan CS & Penjual
+Tokopedia,11058,29.8,66.4,3.67,Layanan CS & Penjual
+Shopee,2173,55.1,39.9,2.71,Layanan CS & Penjual

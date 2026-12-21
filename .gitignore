@@ -7,19 +7,15 @@ __pycache__/
 *.egg-info/
 .ipynb_checkpoints/
 
-# Big Data & Large Datasets (auto-downloaded via scripts/download_data.py)
+# Raw & Processed Big Data (auto-collected via scripts/download_data.py)
 data/raw/*.parquet
 data/raw/*.csv
 data/processed/
 *.parquet
-!reports/metrics/*.parquet
 
-# Trained large model binaries (keep small summary/config artifacts)
+# Large neural network binaries (keep lightweight live inference pipeline for instant Streamlit demo)
 models_artifacts/*.pt
-models_artifacts/*.txt
-models_artifacts/*.json
-models_artifacts/spark_mllib_gbt/
-!reports/
+!models_artifacts/sentilens_live_pipeline.joblib
 
 # Spark & Java temporary files
 spark-warehouse/

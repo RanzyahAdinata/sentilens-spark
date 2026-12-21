@@ -1,127 +1,86 @@
 {
-  "ensemble_weights": {
-    "lightgbm": 0.4784,
-    "xgboost": 0.4716,
-    "pytorch_deepnet": 0.05
-  },
-  "val_rows": 28512,
-  "future_rows": 28512,
+  "train_rows": 96720,
+  "test_rows": 23889,
+  "confusion_matrix_hybrid": [
+    [
+      6923,
+      25,
+      771
+    ],
+    [
+      644,
+      26,
+      631
+    ],
+    [
+      872,
+      32,
+      13965
+    ]
+  ],
   "models": [
     {
-      "model": "LightGBM (Gradient Boosting)",
-      "runtime_sec": 19.09,
-      "wape_pct": 14.94,
-      "rmsle": 0.4128,
-      "rmse": 243.29,
-      "mae": 69.8,
-      "r2": 0.962,
-      "bias_pct": 1.95
+      "model": "SentiLens Hybrid Ensemble (SVM+LogReg+PyTorch)",
+      "runtime_sec": 10.41,
+      "accuracy_pct": 87.55,
+      "weighted_f1_pct": 85.39,
+      "macro_f1_pct": 60.61,
+      "precision_pct": 84.78,
+      "recall_pct": 87.55
     },
     {
-      "model": "StockLens Hybrid Ensemble (LGB+XGB+DL)",
-      "runtime_sec": 102.78,
-      "wape_pct": 15.01,
-      "rmsle": 0.4088,
-      "rmse": 247.94,
-      "mae": 70.14,
-      "r2": 0.9606,
-      "bias_pct": 1.13
+      "model": "TF-IDF + LinearSVC (Calibrated SVM)",
+      "runtime_sec": 1.72,
+      "accuracy_pct": 87.42,
+      "weighted_f1_pct": 85.08,
+      "macro_f1_pct": 59.72,
+      "precision_pct": 84.93,
+      "recall_pct": 87.42
     },
     {
-      "model": "XGBoost (Histogram Boosting)",
-      "runtime_sec": 18.23,
-      "wape_pct": 15.26,
-      "rmsle": 0.4091,
-      "rmse": 252.73,
-      "mae": 71.28,
-      "r2": 0.959,
-      "bias_pct": 0.84
+      "model": "TF-IDF + Logistic Regression",
+      "runtime_sec": 2.24,
+      "accuracy_pct": 87.37,
+      "weighted_f1_pct": 85.4,
+      "macro_f1_pct": 61.24,
+      "precision_pct": 84.54,
+      "recall_pct": 87.37
     },
     {
-      "model": "PyTorch DeepNet (Entity-Emb ResNet)",
-      "runtime_sec": 65.46,
-      "wape_pct": 20.37,
-      "rmsle": 0.5135,
-      "rmse": 344.94,
-      "mae": 95.15,
-      "r2": 0.9237,
-      "bias_pct": -1.15
+      "model": "TF-IDF + Multinomial Naive Bayes",
+      "runtime_sec": 0.01,
+      "accuracy_pct": 87.2,
+      "weighted_f1_pct": 84.92,
+      "macro_f1_pct": 59.28,
+      "precision_pct": 86.29,
+      "recall_pct": 87.2
     },
     {
-      "model": "Cara Lama (Rata-rata 28 Hari \u2014 Non-AI)",
-      "runtime_sec": 0.1,
-      "wape_pct": 21.2,
-      "rmsle": 0.5502,
-      "rmse": 322.13,
-      "mae": 99.04,
-      "r2": 0.9334,
-      "bias_pct": 2.29
+      "model": "PyTorch DeepNet (Word-Embedding Neural Net)",
+      "runtime_sec": 6.45,
+      "accuracy_pct": 85.43,
+      "weighted_f1_pct": 85.19,
+      "macro_f1_pct": 65.11,
+      "precision_pct": 85.06,
+      "recall_pct": 85.43
     },
     {
-      "model": "Apache Spark MLlib GBT (Distributed)",
-      "runtime_sec": 25.76,
-      "wape_pct": 21.28,
-      "rmsle": 0.4341,
-      "rmse": 356.19,
-      "mae": 99.42,
-      "r2": 0.9186,
-      "bias_pct": -0.84
-    }
-  ],
-  "business_impact": [
-    {
-      "model": "StockLens Hybrid Ensemble (LGB+XGB+DL)",
-      "overstock_units": 1075264.7,
-      "understock_units": 924437.5,
-      "overstock_cost_billion_idr": 9.14,
-      "lost_margin_billion_idr": 5.08,
-      "total_mismatch_cost_billion_idr": 14.22,
-      "fill_rate_pct": 93.06
+      "model": "Apache Spark MLlib \u2014 Logistic Regression (Distributed)",
+      "runtime_sec": 4.86,
+      "accuracy_pct": 84.46,
+      "weighted_f1_pct": 82.66,
+      "macro_f1_pct": 59.59,
+      "precision_pct": 81.65,
+      "recall_pct": 84.46
     },
     {
-      "model": "LightGBM (Gradient Boosting)",
-      "overstock_units": 1124712.5,
-      "understock_units": 865339.7,
-      "overstock_cost_billion_idr": 9.56,
-      "lost_margin_billion_idr": 4.76,
-      "total_mismatch_cost_billion_idr": 14.32,
-      "fill_rate_pct": 93.5
-    },
-    {
-      "model": "XGBoost (Histogram Boosting)",
-      "overstock_units": 1072309.3,
-      "understock_units": 959895.7,
-      "overstock_cost_billion_idr": 9.11,
-      "lost_margin_billion_idr": 5.28,
-      "total_mismatch_cost_billion_idr": 14.39,
-      "fill_rate_pct": 92.79
-    },
-    {
-      "model": "PyTorch DeepNet (Entity-Emb ResNet)",
-      "overstock_units": 1279575.2,
-      "understock_units": 1433326.8,
-      "overstock_cost_billion_idr": 10.88,
-      "lost_margin_billion_idr": 7.88,
-      "total_mismatch_cost_billion_idr": 18.76,
-      "fill_rate_pct": 89.24
-    },
-    {
-      "model": "Apache Spark MLlib GBT (Distributed)",
-      "overstock_units": 1361732.1,
-      "understock_units": 1473069.1,
-      "overstock_cost_billion_idr": 11.57,
-      "lost_margin_billion_idr": 8.1,
-      "total_mismatch_cost_billion_idr": 19.68,
-      "fill_rate_pct": 88.94
-    },
-    {
-      "model": "Cara Lama (Rata-rata 28 Hari \u2014 Non-AI)",
-      "overstock_units": 1564245.0,
-      "understock_units": 1259601.6,
-      "overstock_cost_billion_idr": 13.3,
-      "lost_margin_billion_idr": 6.93,
-      "total_mismatch_cost_billion_idr": 20.22,
-      "fill_rate_pct": 90.54
+      "model": "Apache Spark MLlib \u2014 Naive Bayes (Distributed)",
+      "runtime_sec": 0.85,
+      "accuracy_pct": 81.65,
+      "weighted_f1_pct": 82.8,
+      "macro_f1_pct": 63.67,
+      "precision_pct": 84.28,
+      "recall_pct": 81.65
     }
   ]
 }

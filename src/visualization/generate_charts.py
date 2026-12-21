@@ -1,7 +1,8 @@
-"""Generate 8 ultra-clear, publication-quality charts with REAL Supermarket Product & City names."""
+"""Generate 8 ultra-clear, publication-quality Indonesian E-Commerce Sentiment & Behavior charts."""
 
 from __future__ import annotations
 
+import json
 import sys
 from pathlib import Path
 
@@ -10,6 +11,7 @@ matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
+import seaborn as sns
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent.parent))
 from src.config import FIGURES_DIR, METRICS_DIR, SPARK_ANALYTICS_DIR
@@ -34,11 +36,10 @@ plt.rcParams.update({
 })
 
 PALETTE = {
+    "pos": "#16A085",
+    "neu": "#F39C12",
+    "neg": "#C0392B",
     "primary": "#1B4F72",
-    "teal": "#16A085",
-    "accent": "#E67E22",
-    "red": "#C0392B",
-    "purple": "#7D3C98",
     "slate": "#5D6D7E",
 }
 
@@ -50,231 +51,206 @@ def save_fig(fig: plt.Figure, filename: str) -> None:
     print(f"[CHART] Saved {out.name}")
 
 
-def plot_01_top_products_future_forecast() -> None:
-    """THE HERO CHART: Top 12 Real Supermarket Products forecasted for the next 16 days."""
-    df = pd.read_csv(METRICS_DIR / "future_product_summary.csv").head(12).iloc[::-1]
-    labels = [f"{r['product_name_id']}\n({r['family']})" for _, r in df.iterrows()]
+def plot_01_platform_sentiment_comparison() -> None:
+    df = pd.read_csv(SPARK_ANALYTICS_DIR / "platform_summary.csv").sort_values("positif_pct", ascending=True)
 
-    fig, ax = plt.subplots(figsize=(13.5, 6.8))
+    fig, ax = plt.subplots(figsize=(12.5, 5.4))
     y = np.arange(len(df))
-    colors = [
-        PALETTE["accent"] if c >= 5 else (PALETTE["teal"] if c > -5 else PALETTE["slate"])
-        for c in df["change_vs_prev_16d_pct"]
-    ]
-    ax.barh(y, df["future_16d_forecast"] / 1e3, color=colors, alpha=0.92)
-    for i, (val, chg) in enumerate(zip(df["future_16d_forecast"] / 1e3, df["change_vs_prev_16d_pct"])):
-        ax.text(val + 40, i, f"{val:,.0f} ribu unit ({chg:+.1f}%)", va="center", fontsize=9, fontweight="bold")
+    ax.barh(y, df["positif_pct"], color=PALETTE["pos"], label="Positif (Rating 4–5)")
+    ax.barh(y, df["netral_pct"], left=df["positif_pct"], color=PALETTE["neu"], label="Netral (Rating 3)")
+    ax.barh(y, df["negatif_pct"], left=df["positif_pct"] + df["netral_pct"], color=PALETTE["neg"], label="Negatif (Rating 1–2)")
+
+    for i, r in df.reset_index(drop=True).iterrows():
+        ax.text(r["positif_pct"] / 2, i, f"{r['positif_pct']:.1f}%", va="center", ha="center", color="white", fontweight="bold", fontsize=9.5)
+        ax.text(r["positif_pct"] + r["netral_pct"] + r["negatif_pct"] / 2, i, f"{r['negatif_pct']:.1f}%", va="center", ha="center", color="white", fontweight="bold", fontsize=9.5)
+        ax.text(101.2, i, f"★ {r['avg_rating']:.2f} ({int(r['total_reviews']):,} ulasan)", va="center", fontsize=9, fontweight="bold")
 
     ax.set_yticks(y)
-    ax.set_yticklabels(labels)
-    ax.set_xlabel("Perkiraan Total Permintaan 16 Hari ke Depan (Ribu Unit)")
-    ax.set_xlim(0, (df["future_16d_forecast"].max() / 1e3) * 1.32)
-    ax.set_title("Top 12 Produk Supermarket Paling Dicari 16 Hari ke Depan (16–31 Agustus 2017)")
+    ax.set_yticklabels(df["platform"], fontsize=10.5, fontweight="bold")
+    ax.set_xlim(0, 126)
+    ax.set_xlabel("Proporsi Sentimen Pelanggan (%)")
+    ax.set_title("Perbandingan Sentimen Pelanggan 4 E-Commerce Terbesar Indonesia (Update Des 2026)")
+    ax.legend(loc="upper center", bbox_to_anchor=(0.45, -0.14), ncol=3, fontsize=9.5)
     fig.tight_layout()
-    save_fig(fig, "01_top_products_future_forecast.png")
+    save_fig(fig, "01_platform_sentiment_comparison.png")
 
 
-def plot_02_multi_city_demand() -> None:
-    """Multi-Region Analysis across Top 15 Real Cities."""
-    df = pd.read_csv(SPARK_ANALYTICS_DIR / "city_summary.csv").head(15).iloc[::-1]
-    labels = [f"{r['city']} ({int(r['n_stores'])} toko)" for _, r in df.iterrows()]
+def plot_02_six_aspect_complaints() -> None:
+    df = pd.read_csv(SPARK_ANALYTICS_DIR / "aspect_summary.csv").sort_values("neg_cnt", ascending=True)
 
-    fig, ax = plt.subplots(figsize=(12.5, 6.2))
+    fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(14.5, 5.6), sharey=True, gridspec_kw={"width_ratios": [1.3, 1]})
     y = np.arange(len(df))
-    ax.barh(y, df["total_sales_units"] / 1e6, color=PALETTE["primary"], alpha=0.9)
-    for i, val in enumerate(df["total_sales_units"] / 1e6):
-        ax.text(val + 6, i, f"{val:,.1f} Juta unit", va="center", fontsize=9)
-    ax.set_yticks(y)
-    ax.set_yticklabels(labels)
-    ax.set_xlabel("Total Volume Penjualan Historis (Juta Unit)")
-    ax.set_xlim(0, (df["total_sales_units"].max() / 1e6) * 1.22)
-    ax.set_title("Sebaran Permintaan Supermarket di 15 Wilayah Kota Terbesar (Data 3 Juta Baris)")
-    fig.tight_layout()
-    save_fig(fig, "02_multi_city_demand.png")
+    ax1.barh(y, df["neg_cnt"] / 1e3, color=PALETTE["neg"], alpha=0.88, label="Keluhan / Sentimen Negatif (ribu)")
+    ax1.barh(y, df["pos_cnt"] / 1e3, left=df["neg_cnt"] / 1e3, color=PALETTE["pos"], alpha=0.88, label="Pujian / Sentimen Positif (ribu)")
+    ax1.set_yticks(y)
+    ax1.set_yticklabels(df["aspect"], fontsize=10, fontweight="bold")
+    ax1.set_xlabel("Jumlah Ulasan yang Membahas Aspek Ini (Ribu Ulasan)")
+    ax1.set_title("6 Topik Utama yang Paling Sering Dibahas Pembeli Indonesia")
+    ax1.legend(loc="lower right", fontsize=8.8)
 
-
-def plot_03_monthly_trend_and_shopping_habits() -> None:
-    """2-panel EDA: Monthly Growth Trend + Day-of-Week & Payday Shopping Habits."""
-    mon = pd.read_csv(SPARK_ANALYTICS_DIR / "monthly_trend.csv")
-    mon = mon[mon["year_month"] < "2017-08"]  # exclude partial Aug 2017
-    dow = pd.read_csv(SPARK_ANALYTICS_DIR / "dow_pattern.csv")
-
-    fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(14.5, 5.2), gridspec_kw={"width_ratios": [1.4, 1]})
-
-    ax1.plot(range(len(mon)), mon["total_sales_units"] / 1e6, color=PALETTE["primary"], lw=2.3, marker="o", markersize=3.5)
-    ticks = list(range(0, len(mon), 6))
-    ax1.set_xticks(ticks)
-    ax1.set_xticklabels([mon["year_month"].iloc[i] for i in ticks], rotation=30, ha="right")
-    ax1.set_ylabel("Total Penjualan Bulanan (Juta Unit)")
-    ax1.set_title("Tren Pertumbuhan Permintaan Supermarket (2013–2017)")
-
-    bar_colors = [PALETTE["accent"] if d in ("Sabtu", "Minggu") else PALETTE["teal"] for d in dow["day_name"]]
-    ax2.bar(dow["day_name"], dow["avg_daily_total_units"] / 1e3, color=bar_colors, alpha=0.9)
-    for i, v in enumerate(dow["avg_daily_total_units"] / 1e3):
-        ax2.text(i, v + 15, f"{v:,.0f}k", ha="center", fontsize=8.8, fontweight="bold")
-    ax2.set_ylabel("Rata-rata Permintaan Harian (Ribu Unit)")
-    ax2.set_title("Pola Belanja Harian: Lonjakan Akhir Pekan (Sabtu & Minggu)")
-    ax2.tick_params(axis="x", rotation=20)
+    bar_c = [PALETTE["neg"] if v >= 55 else PALETTE["neu"] for v in df["negatif_pct"]]
+    ax2.barh(y, df["negatif_pct"], color=bar_c, alpha=0.9)
+    for i, v in enumerate(df["negatif_pct"]):
+        ax2.text(v + 1.0, i, f"{v:.1f}% Negatif", va="center", fontsize=9.2, fontweight="bold")
+    ax2.set_xlim(0, 108)
+    ax2.set_xlabel("Persentase Keluhan Negatif pada Aspek Tersebut (%)")
+    ax2.set_title("Tingkat Kekecewaan Pelanggan per Aspek Layanan")
 
     fig.tight_layout()
-    save_fig(fig, "03_monthly_trend_and_shopping_habits.png")
+    save_fig(fig, "02_six_aspect_complaints.png")
 
 
-def plot_04_model_comparison_benchmark() -> None:
-    """Compare all 6 AI models on WAPE % (lower better) and R2 (higher better)."""
-    df = pd.read_csv(METRICS_DIR / "model_comparison.csv").sort_values("wape_pct", ascending=True)
-    short = [m.replace(" (Distributed)", "\n(Distributed)").replace(" (Entity-Emb ResNet)", "\n(ResNet-MLP)").replace(" (LGB+XGB+DL)", "\n(LGB+XGB+DL)") for m in df["model"]]
+def plot_03_aspect_platform_heatmap() -> None:
+    df = pd.read_csv(SPARK_ANALYTICS_DIR / "aspect_platform_matrix.csv")
+    pivot = df.pivot_table(index="aspect", columns="platform", values="negatif_pct", aggfunc="mean")
 
-    fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(14.5, 5.6))
-    y = np.arange(len(df))
-    colors = [
-        PALETTE["teal"] if "Hybrid" in m else (PALETTE["red"] if "Cara Lama" in m else PALETTE["primary"])
+    fig, ax = plt.subplots(figsize=(10.5, 5.4))
+    sns.heatmap(pivot, annot=True, fmt=".1f", cmap="YlOrRd", linewidths=0.6, ax=ax, cbar_kws={"label": "Persentase Sentimen Negatif (%)"})
+    ax.set_title("Peta Panas Keluhan Pelanggan: Aspek Layanan × Platform E-Commerce (%)")
+    ax.set_xlabel("Platform E-Commerce Indonesia")
+    ax.set_ylabel("Aspek Layanan")
+    fig.tight_layout()
+    save_fig(fig, "03_aspect_platform_heatmap.png")
+
+
+def plot_04_monthly_sentiment_trend_2026() -> None:
+    df = pd.read_csv(SPARK_ANALYTICS_DIR / "monthly_sentiment_trend.csv")
+    df = df[df["total_reviews"] >= 100].reset_index(drop=True)
+
+    fig, ax1 = plt.subplots(figsize=(13, 5.2))
+    x = np.arange(len(df))
+    ax1.plot(x, df["positif_pct"], marker="o", lw=2.4, color=PALETTE["pos"], label="Sentimen Positif (%)")
+    ax1.plot(x, df["negatif_pct"], marker="s", lw=2.4, color=PALETTE["neg"], label="Sentimen Negatif (%)")
+    ax1.set_xticks(x)
+    ax1.set_xticklabels(df["review_month"], rotation=30, ha="right")
+    ax1.set_ylabel("Proporsi Sentimen (%)")
+    ax1.set_ylim(0, 100)
+    ax1.set_title("Tren Bulanan Sentimen Pelanggan E-Commerce Indonesia (2025 – Desember 2026)")
+
+    ax2 = ax1.twinx()
+    ax2.grid(False)
+    ax2.bar(x, df["total_reviews"] / 1e3, alpha=0.18, color=PALETTE["primary"], label="Volume Ulasan (ribu)")
+    ax2.set_ylabel("Jumlah Ulasan (Ribu)", color=PALETTE["primary"])
+
+    l1, lb1 = ax1.get_legend_handles_labels()
+    l2, lb2 = ax2.get_legend_handles_labels()
+    ax1.legend(l1 + l2, lb1 + lb2, loc="upper left", ncol=3, fontsize=9)
+    fig.tight_layout()
+    save_fig(fig, "04_monthly_sentiment_trend_2026.png")
+
+
+def plot_05_top_predictive_phrases() -> None:
+    df = pd.read_csv(METRICS_DIR / "top_predictive_phrases.csv")
+    pos = df[df["sentiment"] == "Positif"].head(12).iloc[::-1]
+    neg = df[df["sentiment"] == "Negatif"].head(12).iloc[::-1]
+
+    fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(14, 5.6))
+    ax1.barh(pos["phrase"], pos["weight"], color=PALETTE["pos"], alpha=0.9)
+    ax1.set_title("12 Kata/Frasa Paling Kuat Menandakan Ulasan POSITIF")
+    ax1.set_xlabel("Bobot Pengaruh AI (Logistic Regression)")
+
+    ax2.barh(neg["phrase"], neg["weight"], color=PALETTE["neg"], alpha=0.9)
+    ax2.set_title("12 Kata/Frasa Paling Kuat Menandakan Ulasan NEGATIF")
+    ax2.set_xlabel("Bobot Pengaruh AI (Logistic Regression)")
+
+    fig.tight_layout()
+    save_fig(fig, "05_top_predictive_phrases.png")
+
+
+def plot_06_model_comparison_benchmark() -> None:
+    df = pd.read_csv(METRICS_DIR / "model_comparison.csv").sort_values("accuracy_pct", ascending=False)
+    short = [
+        m.replace(" (Distributed)", "\n(Spark Distributed)")
+         .replace(" (SVM+LogReg+PyTorch)", "\n(SVM+LogReg+PyTorch)")
+         .replace(" (Word-Embedding Neural Net)", "\n(Deep Learning)")
         for m in df["model"]
     ]
 
-    ax1.barh(y, df["wape_pct"], color=colors, alpha=0.92)
-    for i, (w, rmsle) in enumerate(zip(df["wape_pct"], df["rmsle"])):
-        ax1.text(w + 0.35, i, f"{w:.2f}% | RMSLE: {rmsle:.3f}", va="center", fontsize=9, fontweight="bold")
+    fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(14.5, 5.8))
+    y = np.arange(len(df))
+    colors = [
+        PALETTE["pos"] if "Hybrid" in m else (PALETTE["primary"] if "Spark" not in m else "#E67E22")
+        for m in df["model"]
+    ]
+
+    ax1.barh(y, df["accuracy_pct"], color=colors, alpha=0.92)
+    for i, (acc, f1) in enumerate(zip(df["accuracy_pct"], df["weighted_f1_pct"])):
+        ax1.text(acc + 0.4, i, f"{acc:.2f}% (F1: {f1:.2f}%)", va="center", fontsize=8.9, fontweight="bold")
     ax1.set_yticks(y)
     ax1.set_yticklabels(short)
     ax1.invert_yaxis()
-    ax1.set_xlabel("Tingkat Kesalahan Prediksi / WAPE % (Makin Kecil Makin Akurat)")
-    ax1.set_xlim(0, df["wape_pct"].max() * 1.45)
-    ax1.set_title("Perbandingan Akurasi 6 Model AI (Uji 16 Hari Out-of-Sample)")
+    ax1.set_xlim(50, 104)
+    ax1.set_xlabel("Akurasi Uji pada 23.889 Ulasan Bahasa Indonesia (%)")
+    ax1.set_title("Perbandingan Akurasi 7 Model AI (Spark MLlib + ML + Deep Learning)")
 
-    ax2.barh(y, df["r2"] * 100.0, color=colors, alpha=0.88)
-    for i, r2p in enumerate(df["r2"] * 100.0):
-        ax2.text(r2p + 0.6, i, f"{r2p:.1f}%", va="center", fontsize=9.2, fontweight="bold")
+    ax2.barh(y, df["runtime_sec"], color=PALETTE["slate"], alpha=0.85)
+    for i, rt in enumerate(df["runtime_sec"]):
+        ax2.text(rt + 0.6, i, f"{rt:.1f} dtk", va="center", fontsize=9)
     ax2.set_yticks(y)
     ax2.set_yticklabels([""] * len(df))
     ax2.invert_yaxis()
-    ax2.set_xlabel("Tingkat Kemiripan dengan Kenyataan / R² % (Makin Tinggi Makin Baik)")
-    ax2.set_xlim(max(df["r2"].min() * 100 - 10, 60), 104)
-    ax2.set_title("Seberapa Baik Model Menangkap Pola Belanja Asli (R² %)")
+    ax2.set_xlim(0, df["runtime_sec"].max() * 1.25)
+    ax2.set_xlabel("Waktu Pelatihan (Detik)")
+    ax2.set_title("Kecepatan Pelatihan Model")
 
     fig.tight_layout()
-    save_fig(fig, "04_model_comparison_benchmark.png")
+    save_fig(fig, "06_model_comparison_benchmark.png")
 
 
-def plot_05_feature_importance_and_dl_curve() -> None:
-    fi = pd.read_csv(METRICS_DIR / "feature_importance.csv").head(12).iloc[::-1]
+def plot_07_confusion_matrix_and_dl_curve() -> None:
+    with open(METRICS_DIR / "model_comparison.json", "r", encoding="utf-8") as f:
+        meta = json.load(f)
+    cm = np.array(meta["confusion_matrix_hybrid"])
+    cm_pct = cm / (cm.sum(axis=1, keepdims=True) + 1e-9) * 100.0
     hist = pd.read_csv(METRICS_DIR / "pytorch_training_history.csv")
 
     fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(14, 5.4))
-    ax1.barh(fi["feature"], fi["importance_gain_pct"], color=PALETTE["primary"], alpha=0.9)
-    for i, v in enumerate(fi["importance_gain_pct"]):
-        ax1.text(v + 0.3, i, f"{v:.1f}%", va="center", fontsize=8.6)
-    ax1.set_xlabel("Pengaruh Fitur / Gain (%)")
-    ax1.set_xlim(0, fi["importance_gain_pct"].max() * 1.22)
-    ax1.set_title("12 Faktor Paling Menentukan Permintaan Supermarket")
+    labels = ["Negatif", "Netral", "Positif"]
+    annot = np.array([[f"{cm[i, j]:,}\n({cm_pct[i, j]:.1f}%)" for j in range(3)] for i in range(3)])
+    sns.heatmap(cm_pct, annot=annot, fmt="", cmap="Blues", xticklabels=labels, yticklabels=labels, ax=ax1, cbar=False)
+    ax1.set_xlabel("Prediksi AI SentiLens")
+    ax1.set_ylabel("Sentimen Sebenarnya (Rating)")
+    ax1.set_title("Confusion Matrix: SentiLens Hybrid Ensemble")
 
-    ax2.plot(hist["epoch"], hist["train_mse_log"], marker="o", lw=2.2, color=PALETTE["primary"], label="Train Loss (log1p MSE)")
-    ax2.plot(hist["epoch"], hist["val_mse_log"], marker="s", lw=2.2, color=PALETTE["accent"], label="Validation Loss (log1p MSE)")
+    ax2.plot(hist["epoch"], hist["test_accuracy_pct"], marker="o", lw=2.3, color=PALETTE["pos"], label="Akurasi Uji (%)")
+    ax2.plot(hist["epoch"], hist["test_f1_pct"], marker="s", lw=2.3, color=PALETTE["primary"], label="Weighted F1 (%)")
     ax2.set_xlabel("Epoch")
-    ax2.set_ylabel("Loss")
-    ax2.set_title("Kurva Belajar PyTorch DeepNet (Entity-Embedding ResNet)")
+    ax2.set_ylabel("Skor (%)")
+    ax2.set_title("Kurva Belajar PyTorch Deep Learning (EmbeddingBag Neural Net)")
     ax2.legend(fontsize=9.5)
 
     fig.tight_layout()
-    save_fig(fig, "05_feature_importance_and_dl_curve.png")
+    save_fig(fig, "07_confusion_matrix_and_dl_curve.png")
 
 
-def plot_06_validation_named_products() -> None:
-    """Validation 16-Day Forecast vs Actual for 4 Famous Supermarket Product Categories."""
-    df = pd.read_csv(METRICS_DIR / "val_product_daily_forecasts.csv", parse_dates=["dt"])
-    target_fams = ["GROCERY I", "BEVERAGES", "PRODUCE", "DAIRY"]
+def plot_08_top_words_overview() -> None:
+    df = pd.read_csv(SPARK_ANALYTICS_DIR / "top_words_sentiment.csv")
+    pos = df[df["sentiment_label"] == "Positif"].head(12).iloc[::-1]
+    neg = df[df["sentiment_label"] == "Negatif"].head(12).iloc[::-1]
 
-    fig, axes = plt.subplots(2, 2, figsize=(14, 7.8), sharex=True)
-    for ax, fam in zip(axes.flat, target_fams):
-        sub = df[df["family"] == fam].sort_values("dt")
-        indo = sub["product_name_id"].iloc[0]
-        w_hyb = np.sum(np.abs(sub["pred_hybrid"] - sub["actual_sales"])) / (np.sum(sub["actual_sales"]) + 1e-9) * 100
-        w_nai = np.sum(np.abs(sub["pred_naive"] - sub["actual_sales"])) / (np.sum(sub["actual_sales"]) + 1e-9) * 100
+    fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(14, 5.4))
+    ax1.barh(pos["word"], pos["count"] / 1e3, color=PALETTE["pos"], alpha=0.9)
+    ax1.set_title("Kata Paling Sering Muncul di Ulasan POSITIF (Apache Spark)")
+    ax1.set_xlabel("Frekuensi Kemunculan (Ribu Kali)")
 
-        ax.plot(sub["dt"], sub["actual_sales"] / 1e3, marker="o", lw=2.3, color="#1C2833", label="Penjualan Aktual")
-        ax.plot(sub["dt"], sub["pred_hybrid"] / 1e3, marker="s", lw=2.1, color=PALETTE["teal"], label=f"StockLens AI (Error {w_hyb:.1f}%)")
-        ax.plot(sub["dt"], sub["pred_naive"] / 1e3, marker="^", lw=1.7, linestyle="--", color=PALETTE["red"], label=f"Cara Lama (Error {w_nai:.1f}%)")
-        ax.set_title(f"{indo} ({fam}) — Uji Akurasi 16 Hari")
-        ax.set_ylabel("Permintaan Harian (Ribu Unit)")
-        ax.tick_params(axis="x", rotation=25)
-        ax.legend(fontsize=8.3, loc="best")
-
-    fig.suptitle("Bukti Akurasi Prediksi 16 Hari pada 4 Kategori Produk Utama Supermarket", fontsize=14, fontweight="bold", y=1.01)
-    fig.tight_layout()
-    save_fig(fig, "06_validation_named_products.png")
-
-
-def plot_07_true_future_named_products() -> None:
-    """TRUE FUTURE 16-DAY FORECAST (2017-08-16..31) for 4 Real Supermarket Products."""
-    val_df = pd.read_csv(METRICS_DIR / "val_product_daily_forecasts.csv", parse_dates=["dt"])
-    fut_df = pd.read_csv(METRICS_DIR / "future_product_daily.csv", parse_dates=["dt"])
-    target_fams = ["GROCERY I", "PRODUCE", "DAIRY", "BREAD/BAKERY"]
-
-    fig, axes = plt.subplots(2, 2, figsize=(14, 7.8), sharex=True)
-    for ax, fam in zip(axes.flat, target_fams):
-        v = val_df[val_df["family"] == fam].sort_values("dt")
-        f = fut_df[fut_df["family"] == fam].sort_values("dt")
-        indo = f["product_name_id"].iloc[0]
-
-        ax.plot(v["dt"], v["actual_sales"] / 1e3, lw=2.0, color="#1C2833", label="Aktual 16 Hari Terakhir")
-        ax.plot(f["dt"], f["forecast_units"] / 1e3, marker="o", lw=2.4, color=PALETTE["teal"], label="Prediksi Masa Depan (AI StockLens)")
-        ax.axvline(f["dt"].min(), color=PALETTE["accent"], linestyle=":", lw=1.8, label="Batas Hari Ini → Masa Depan")
-        ax.fill_between(f["dt"], (f["forecast_units"] * 0.92) / 1e3, (f["forecast_units"] * 1.08) / 1e3, color=PALETTE["teal"], alpha=0.15)
-        ax.set_title(f"{indo} ({fam}) — Proyeksi 16–31 Agt 2017")
-        ax.set_ylabel("Permintaan Harian (Ribu Unit)")
-        ax.tick_params(axis="x", rotation=25)
-        ax.legend(fontsize=8.2, loc="best")
-
-    fig.suptitle("Prediksi Permintaan Masa Depan (16 Hari ke Depan) untuk Produk Nyata Supermarket", fontsize=14, fontweight="bold", y=1.01)
-    fig.tight_layout()
-    save_fig(fig, "07_true_future_named_products.png")
-
-
-def plot_08_supermarket_business_impact() -> None:
-    """Supermarket 16-Day Inventory Cost Savings in Billion IDR."""
-    df = pd.read_csv(METRICS_DIR / "business_impact.csv").sort_values("total_mismatch_cost_billion_idr", ascending=True)
-    short = [m.replace(" (Distributed)", "\n(Distributed)").replace(" (Entity-Emb ResNet)", "\n(ResNet-MLP)").replace(" (LGB+XGB+DL)", "\n(LGB+XGB+DL)") for m in df["model"]]
-
-    fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(14.5, 5.8))
-    y = np.arange(len(df))
-
-    ax1.barh(y, df["overstock_cost_billion_idr"], color=PALETTE["accent"], label="Biaya Overstock / Barang Sisa (Miliar Rp)")
-    ax1.barh(y, df["lost_margin_billion_idr"], left=df["overstock_cost_billion_idr"], color=PALETTE["red"], alpha=0.85, label="Untung Hilang / Rak Kosong (Miliar Rp)")
-    for i, tot in enumerate(df["total_mismatch_cost_billion_idr"]):
-        ax1.text(tot + 0.15, i, f"Rp {tot:,.2f}M", va="center", fontsize=9, fontweight="bold")
-    ax1.set_yticks(y)
-    ax1.set_yticklabels(short)
-    ax1.invert_yaxis()
-    ax1.set_xlabel("Total Kerugian Salah Stok 16 Hari (Miliar Rp) — Makin Pendek Makin Hemat")
-    ax1.set_xlim(0, df["total_mismatch_cost_billion_idr"].max() * 1.25)
-    ax1.set_title("Simulasi Kerugian Inventori Supermarket (54 Cabang · 22 Kota)")
-    ax1.legend(loc="upper center", bbox_to_anchor=(0.5, -0.16), ncol=2, fontsize=8.8)
-
-    fill_colors = [PALETTE["teal"] if "Hybrid" in m else (PALETTE["red"] if "Cara Lama" in m else PALETTE["primary"]) for m in df["model"]]
-    ax2.barh(y, df["fill_rate_pct"], color=fill_colors, alpha=0.9)
-    for i, fr in enumerate(df["fill_rate_pct"]):
-        ax2.text(fr + 0.3, i, f"{fr:.2f}%", va="center", fontsize=9, fontweight="bold")
-    ax2.set_yticks(y)
-    ax2.set_yticklabels([""] * len(df))
-    ax2.invert_yaxis()
-    ax2.set_xlabel("Tingkat Pemenuhan Permintaan / Fill Rate (%)")
-    ax2.set_xlim(max(df["fill_rate_pct"].min() - 6, 70), 100)
-    ax2.set_title("Ketersediaan Produk di Rak Supermarket (%)")
+    ax2.barh(neg["word"], neg["count"] / 1e3, color=PALETTE["neg"], alpha=0.9)
+    ax2.set_title("Kata Paling Sering Muncul di Ulasan NEGATIF (Apache Spark)")
+    ax2.set_xlabel("Frekuensi Kemunculan (Ribu Kali)")
 
     fig.tight_layout()
-    save_fig(fig, "08_supermarket_business_impact.png")
+    save_fig(fig, "08_top_words_overview.png")
 
 
 def generate_all_charts() -> None:
-    print("[VIZ] Generating 8 publication-quality supermarket charts...")
-    plot_01_top_products_future_forecast()
-    plot_02_multi_city_demand()
-    plot_03_monthly_trend_and_shopping_habits()
-    plot_04_model_comparison_benchmark()
-    plot_05_feature_importance_and_dl_curve()
-    plot_06_validation_named_products()
-    plot_07_true_future_named_products()
-    plot_08_supermarket_business_impact()
+    print("[VIZ] Generating 8 publication-quality Indonesian sentiment charts...")
+    plot_01_platform_sentiment_comparison()
+    plot_02_six_aspect_complaints()
+    plot_03_aspect_platform_heatmap()
+    plot_04_monthly_sentiment_trend_2026()
+    plot_05_top_predictive_phrases()
+    plot_06_model_comparison_benchmark()
+    plot_07_confusion_matrix_and_dl_curve()
+    plot_08_top_words_overview()
     print(f"[VIZ] All 8 figures saved to {FIGURES_DIR}")
 
 
